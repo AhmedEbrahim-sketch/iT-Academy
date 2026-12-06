@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5a4a">
+<title>درس تفاعلي: الأجهزة الطرفية والمنافذ</title>
+<style>
+:root{
+  --bg:#eef2ee; --panel:#ffffff; --ink:#18262b; --muted:#566a70; --line:#cfd9d4; --chip:#e8efe9;
+  --accent:#e0a21c; --ok:#1c8a4f; --bad:#c23b2e; --back:#2a3b41; --backink:#e8efe9; --port:#0d1a1e;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#10191c; --panel:#18262b; --ink:#e8efe9; --muted:#9db0b5; --line:#2b3d43; --chip:#22343a; --accent:#f2b134; --ok:#4cc783; --bad:#ff7a6b; --back:#22343a}
+}
+:root[data-theme="dark"]{--bg:#10191c; --panel:#18262b; --ink:#e8efe9; --muted:#9db0b5; --line:#2b3d43; --chip:#22343a; --accent:#f2b134; --ok:#4cc783; --bad:#ff7a6b; --back:#22343a}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","Noto Naskh Arabic",Arial,sans-serif;line-height:1.6}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.35rem;margin:0 0 2px}
+h2{font-size:1.05rem;margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 12px;font-size:.95rem}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .35s}
+.meta{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:12px}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{background:var(--accent);color:#1a1405;border:0;border-radius:10px;padding:9px 16px;font-weight:700}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.back{background:var(--back);color:var(--backink);border-radius:12px;padding:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;direction:ltr}
+.port{background:var(--port);color:var(--backink);border:2px solid #4a5f66;border-radius:8px;min-height:64px;padding:6px 4px;font-size:.78rem;text-align:center;line-height:1.3}
+.port.on{background:var(--ok);border-color:#fff;font-weight:700}
+.port.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.tray{display:flex;flex-wrap:wrap;gap:8px}
+.dev{background:var(--chip);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:8px 12px;text-align:center}
+.dev small{display:block;color:var(--muted);font-size:.75rem}
+.dev.sel{border-color:var(--accent);background:var(--panel);box-shadow:0 0 0 3px var(--accent)}
+.dev.used{display:none}
+.msg{min-height:3.2em;margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.msg.ok{border-color:var(--ok)}.msg.bad{border-color:var(--bad)}
+.opts{display:grid;gap:8px}
+.opt{background:var(--chip);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:10px 12px;text-align:right}
+.opt.right{border-color:var(--ok);background:var(--panel)}
+.opt.wrong{border-color:var(--bad);background:var(--panel)}
+.opt:disabled{cursor:default}
+.fb{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);display:none}
+.fb.ok{border-color:var(--ok);display:block}.fb.bad{border-color:var(--bad);display:block}
+.hide{display:none}
+.end{display:none;background:var(--panel);border:2px solid var(--ok);border-radius:14px;padding:16px;text-align:center}
+.end.show{display:block}
+.stars{font-size:1.8rem;color:var(--accent);letter-spacing:4px}
+@media (prefers-reduced-motion: reduce){.port.shake{animation:none}.bar i{transition:none}}
+@media (max-width:420px){.back{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<p><a href="index.html" style="color:inherit">← العودة للمنصة</a></p>
+  <h1>الدرس 4: الأجهزة الطرفية والمنافذ</h1>
+  <p class="sub">أول مرحلة: وصّل كل جهاز بالمنفذ الصح. تاني مرحلة: شخّص أعطال الأجهزة الطرفية.</p>
+
+  <div class="bar"><i id="fill"></i></div>
+  <div class="meta"><span id="stage">المرحلة 1: التوصيل</span><span id="score">الأخطاء: 0</span></div>
+
+  <section id="s1">
+    <div class="panel">
+      <h2>ضهر الجهاز</h2>
+      <div class="back" id="back"></div>
+    </div>
+    <div class="msg" id="msg" role="status" aria-live="polite">اختار جهاز من الأسفل، وبعدين اضغط على المنفذ المناسب في ضهر الجهاز.</div>
+    <div class="tray" id="tray"></div>
+  </section>
+
+  <section id="s2" class="hide">
+    <div class="panel">
+      <h2 id="qt"></h2>
+      <div class="opts" id="opts"></div>
+      <div class="fb" id="fb" role="status" aria-live="polite"></div>
+      <div style="margin-top:12px"><button class="btn hide" id="next">التالي</button></div>
+    </div>
+  </section>
+
+  <div class="end" id="end">
+    <h2>خلصت الدرس</h2>
+    <div class="stars" id="stars"></div>
+    <p id="endTxt"></p>
+    <button class="btn" id="again">ابدأ من الأول</button>
+  </div>
+</main>
+
+<script>
+(function(){
+  var PORTS=[
+    {id:"p1",t:"HDMI",k:"hdmi"},{id:"p2",t:"DisplayPort",k:"dp"},{id:"p3",t:"VGA",k:"vga"},{id:"p4",t:"USB-A",k:"usb"},
+    {id:"p5",t:"USB-A",k:"usb"},{id:"p6",t:"USB-A",k:"usb"},{id:"p7",t:"شبكة RJ45",k:"rj45"},{id:"p8",t:"صوت 3.5mm",k:"audio"}
+  ];
+  var DEVS=[
+    {id:"d1",n:"شاشة حديثة",s:"كابل HDMI",k:"hdmi",ok:"HDMI بينقل الصورة والصوت في كابل واحد وهو الأشهر في الشاشات الحديثة."},
+    {id:"d2",n:"شاشة قديمة",s:"كابل VGA أزرق",k:"vga",ok:"VGA منفذ قديم بينقل صورة فقط (بدون صوت) وشكله أزرق ذو 15 دبوس."},
+    {id:"d3",n:"ماوس",s:"USB",k:"usb",ok:"الماوس والكيبورد بيتوصلوا بـ USB-A، وأي منفذ منهم يصلح."},
+    {id:"d4",n:"كيبورد",s:"USB",k:"usb",ok:"الكيبورد كمان USB-A."},
+    {id:"d5",n:"طابعة",s:"كابل USB",k:"usb",ok:"الطابعة بتتوصل بـ USB وبتحتاج تعريف (Driver) بعد التوصيل."},
+    {id:"d6",n:"كابل إنترنت",s:"Ethernet",k:"rj45",ok:"كابل الشبكة بيتوصل في منفذ RJ45 وهو أعرض من منفذ USB."},
+    {id:"d7",n:"سماعات",s:"جاك 3.5mm",k:"audio",ok:"السماعات العادية بتتوصل في منفذ الصوت الأخضر 3.5mm."}
+  ];
+  var Q=[
+    {t:"الجهاز شغال والشاشة موصلة بكابل HDMI لكن مكتوب No Signal. أول حاجة تتأكد منها؟",
+     o:["إن مصدر الدخل (Input) في الشاشة مضبوط على HDMI وإن الكابل مثبت من الطرفين","أعمل فورمات للويندوز","أغيّر الرامات"],a:0,
+     why:"No Signal معناها إن الشاشة مش شايفة إشارة. غالباً الـ Input غلط أو الكابل مش مثبت. ابدأ بالأسهل."},
+    {t:"الطابعة ظاهرة في الويندوز بحالة Offline. أنسب خطوة أولى؟",
+     o:["أشتري طابعة جديدة","أتأكد إنها شغالة ومتوصلة (كابل أو شبكة)، وبعدين أعيد تشغيلها وأشيل Use Printer Offline","أمسح الويندوز"],a:1,
+     why:"Offline غالباً توصيل أو تشغيل أو إعداد. افحص الكهرباء والتوصيل أولاً وبعدين إعدادات الطابعة."},
+    {t:"الطابعة بتطبع صفحات فيها خطوط بيضاء. السبب الأقرب؟",
+     o:["الحبر أو التونر قليل، أو رأس الطباعة مسدود","الكيبورد بايظ","كابل الشبكة مفكوك"],a:0,
+     why:"الخطوط البيضاء من أعراض نقص الحبر أو انسداد الرأس. جرّب Head Cleaning من إعدادات الطابعة."},
+    {t:"الكيبورد USB مش بيشتغل. إزاي تعزل المشكلة بأسرع طريقة؟",
+     o:["أغيّر المازربورد","أجرّبه في منفذ USB تاني، وأجرّب كيبورد تاني في نفس المنفذ","أنزّل ويندوز جديد"],a:1,
+     why:"التبديل بيحدد الجاني: لو الكيبورد اشتغل في منفذ تاني يبقى المنفذ هو العطل، ولو لأ يبقى الكيبورد."},
+    {t:"ماوس لاسلكي بيتحرك بتقطيع وتأخير. أبسط حل؟",
+     o:["أبدّل البطارية وأقرّب الريسيفر من الماوس","أستبدل المعالج","أفك الهارد"],a:0,
+     why:"بطارية ضعيفة أو ريسيفر بعيد من أشهر أسباب التقطيع في الأجهزة اللاسلكية."}
+  ];
+  var errs=0,placed=0,sel=null,qi=0,qs=0,done={};
+  var $=function(x){return document.getElementById(x)};
+
+  function drawBack(){
+    var b=$("back");b.innerHTML="";
+    PORTS.forEach(function(p){
+      var e=document.createElement("button");e.className="port";e.dataset.id=p.id;e.textContent=p.t;
+      e.addEventListener("click",function(){put(p,e)});b.appendChild(e);
+    });
+  }
+  function drawTray(){
+    var t=$("tray");t.innerHTML="";
+    DEVS.forEach(function(d){
+      var b=document.createElement("button");b.className="dev"+(done[d.id]?" used":"")+(sel===d.id?" sel":"");
+      b.innerHTML=d.n+"<small>"+d.s+"</small>";
+      b.addEventListener("click",function(){sel=(sel===d.id)?null:d.id;drawTray();if(sel)say("اخترت: "+d.n+". اضغط على المنفذ المناسب.")});
+      t.appendChild(b);
+    });
+  }
+  function say(t,k){var m=$("msg");m.textContent=t;m.className="msg"+(k?" "+k:"")}
+  function put(p,el){
+    if(!sel){say("اختار جهاز الأول.");return}
+    if(el.classList.contains("on")){say("المنفذ ده مشغول، جرّب منفذ تاني.","bad");return}
+    var d=DEVS.filter(function(x){return x.id===sel})[0];
+    if(d.k!==p.k){
+      errs++;$("score").textContent="الأخطاء: "+errs;
+      el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake");
+      var why=(d.k==="hdmi"&&p.k==="dp")?"كابل HDMI مش بيركب في DisplayPort، شكل المنفذين مختلف (محتاج محوّل).":"الجهاز ده ("+d.n+") مش بيتوصل في منفذ "+p.t+". راجع شكل الكابل.";
+      say(why,"bad");sel=null;drawTray();return;
+    }
+    el.classList.add("on");el.textContent=d.n;done[d.id]=true;placed++;sel=null;
+    $("fill").style.width=(placed/DEVS.length*50)+"%";
+    say("صح. "+d.ok,"ok");drawTray();
+    if(placed===DEVS.length){setTimeout(startQ,900)}
+  }
+
+  function startQ(){
+    $("s1").classList.add("hide");$("s2").classList.remove("hide");
+    $("stage").textContent="المرحلة 2: التشخيص";qi=0;showQ();
+  }
+  function showQ(){
+    var q=Q[qi];$("qt").textContent="("+(qi+1)+"/"+Q.length+") "+q.t;
+    var w=$("opts");w.innerHTML="";$("fb").className="fb";$("next").classList.add("hide");
+    q.o.forEach(function(txt,k){
+      var b=document.createElement("button");b.className="opt";b.textContent=txt;
+      b.addEventListener("click",function(){
+        [].forEach.call(w.children,function(x,j){x.disabled=true;if(j===q.a)x.classList.add("right");else if(j===k)x.classList.add("wrong")});
+        var ok=k===q.a;if(ok)qs++;else{errs++;$("score").textContent="الأخطاء: "+errs}
+        var fb=$("fb");fb.className="fb "+(ok?"ok":"bad");fb.textContent=(ok?"صح. ":"مش دقيق. ")+q.why;
+        $("next").classList.remove("hide");$("next").textContent=(qi===Q.length-1)?"شوف النتيجة":"السؤال التالي";
+      });
+      w.appendChild(b);
+    });
+    $("fill").style.width=(50+qi/Q.length*50)+"%";
+  }
+  $("next").addEventListener("click",function(){
+    if(qi===Q.length-1){finish();return}
+    qi++;showQ();
+  });
+  function finish(){
+    $("fill").style.width="100%";$("s2").classList.add("hide");
+    var s=errs===0?3:(errs<=3?2:1);
+    $("stars").textContent=new Array(s+1).join("★")+new Array(4-s).join("☆");
+    $("endTxt").textContent="أخطاؤك: "+errs+". القاعدة: اعزل المشكلة بالتبديل (منفذ تاني، كابل تاني، جهاز تاني) قبل ما تغيّر قطعة.";
+    $("end").classList.add("show");
+  }
+  $("again").addEventListener("click",function(){
+    errs=0;placed=0;sel=null;qi=0;qs=0;done={};
+    $("score").textContent="الأخطاء: 0";$("fill").style.width="0";$("stage").textContent="المرحلة 1: التوصيل";
+    $("end").classList.remove("show");$("s1").classList.remove("hide");
+    say("اختار جهاز من الأسفل، وبعدين اضغط على المنفذ المناسب في ضهر الجهاز.");
+    drawBack();drawTray();
+  });
+  drawBack();drawTray();
+})();
+</script>
+</body>
+</html>

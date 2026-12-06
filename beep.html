@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5a4a">
+<title>درس تفاعلي: افهم صوت الـ Beep</title>
+<style>
+:root{
+  --bg:#eef2ee; --panel:#ffffff; --ink:#18262b; --muted:#566a70; --line:#cfd9d4; --chip:#e8efe9;
+  --accent:#e0a21c; --ok:#1c8a4f; --bad:#c23b2e; --screen:#0b1a1f; --screenink:#9be7c4;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#10191c; --panel:#18262b; --ink:#e8efe9; --muted:#9db0b5; --line:#2b3d43; --chip:#22343a; --accent:#f2b134; --ok:#4cc783; --bad:#ff7a6b}
+}
+:root[data-theme="dark"]{--bg:#10191c; --panel:#18262b; --ink:#e8efe9; --muted:#9db0b5; --line:#2b3d43; --chip:#22343a; --accent:#f2b134; --ok:#4cc783; --bad:#ff7a6b}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","Noto Naskh Arabic",Arial,sans-serif;line-height:1.6}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.35rem;margin:0 0 2px}
+.sub{color:var(--muted);margin:0 0 12px;font-size:.95rem}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .35s}
+.meta{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:12px}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{background:var(--accent);color:#1a1405;border:0;border-radius:10px;padding:9px 16px;font-weight:700}
+.pc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.scr{background:var(--screen);color:var(--screenink);border-radius:10px;min-height:96px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font-family:Consolas,"Courier New",monospace;direction:ltr}
+.row{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.led{width:14px;height:14px;border-radius:50%;background:var(--bad)}
+.led.on{background:var(--ok)}
+.dots{display:flex;gap:6px;align-items:center;min-height:20px;direction:ltr;flex-wrap:wrap}
+.dots span{display:inline-block;height:14px;border-radius:99px;background:var(--ink);opacity:.25}
+.dots span.s{width:14px}.dots span.l{width:36px}
+.dots span.now{opacity:1;background:var(--accent)}
+.q{margin-top:14px}
+.q h2{font-size:1.02rem;margin:0 0 8px}
+.opts{display:grid;gap:8px}
+.opt{background:var(--chip);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:10px 12px;text-align:right}
+.opt.right{border-color:var(--ok);background:var(--panel)}
+.opt.wrong{border-color:var(--bad);background:var(--panel)}
+.opt:disabled{cursor:default}
+.fb{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);display:none}
+.fb.ok{border-color:var(--ok);display:block}.fb.bad{border-color:var(--bad);display:block}
+.end{display:none;background:var(--panel);border:2px solid var(--ok);border-radius:14px;padding:16px;margin-top:14px;text-align:center}
+.end.show{display:block}
+.stars{font-size:1.8rem;color:var(--accent);letter-spacing:4px}
+@media (prefers-reduced-motion: reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<p><a href="index.html" style="color:inherit">← العودة للمنصة</a></p>
+  <h1>الدرس 2: افهم صوت الـ Beep</h1>
+  <p class="sub">كل جهاز بيقولك فين العطل بصوت. اسمع النمط، شوف الشاشة، وشخّص.</p>
+  <div class="note">أكواد الـ Beep بتختلف من شركة لشركة (Award وAMI وغيرهم). الأمثلة هنا الشائعة، وفي الشغل الحقيقي ارجع لدليل المازربورد.</div>
+
+  <div class="bar"><i id="fill"></i></div>
+  <div class="meta"><span id="prog">الحالة 1 من 5</span><span id="score">الدرجة: 0</span></div>
+
+  <div class="pc" id="pc">
+    <div class="scr" id="scr"></div>
+    <div class="row">
+      <span class="led" id="led" aria-hidden="true"></span>
+      <button class="btn" id="play">شغّل صوت الجهاز</button>
+      <div class="dots" id="dots" aria-label="نمط الصوت"></div>
+    </div>
+  </div>
+
+  <div class="q" id="q"></div>
+  <div class="fb" id="fb" role="status" aria-live="polite"></div>
+  <div style="margin-top:12px"><button class="btn" id="next" style="display:none">التالي</button></div>
+
+  <div class="end" id="end">
+    <h2>خلصت الدرس</h2>
+    <div class="stars" id="stars"></div>
+    <p id="endTxt"></p>
+    <button class="btn" id="again">ابدأ من الأول</button>
+  </div>
+</main>
+
+<script>
+(function(){
+  var S=150,L=500;
+  var CASES=[
+    {screen:"Starting Windows...",led:true,beep:[S],
+     q1:{t:"الجهاز طلّع بيبة قصيرة واحدة والويندوز بيشتغل. إيه معناها؟",o:["الجهاز سليم وعدّى فحص POST","الرامات بايظة","كارت الشاشة مش متركب"],a:0,
+       why:"بيبة قصيرة واحدة في أغلب الأجهزة معناها إن فحص POST خلص بنجاح. ده الصوت الطبيعي."},
+     q2:{t:"إيه التصرف المناسب؟",o:["أفك الجهاز وأغيّر الرامات","مفيش عطل، أكمل شغل عادي","أغيّر الباور"],a:1,
+       why:"مفيش عطل أصلاً. أول قاعدة في التشخيص إنك ما تصلحش حاجة سليمة."}},
+    {screen:"No Signal",led:true,beep:[L,S,S],
+     q1:{t:"بيبة طويلة وبعدها اتنين قصيرين، والشاشة مفيهاش إشارة. التشخيص الأقرب؟",o:["مشكلة في كارت الشاشة أو توصيله","مشكلة في الهارد","مشكلة في الكيبورد"],a:0,
+       why:"نمط طويلة + قصيرتين في Award بيدل على خطأ في الفيديو (كارت الشاشة أو توصيله)."},
+     q2:{t:"إيه أول حاجة تعملها؟",o:["أركّب كارت شاشة جديد فوراً","أتأكد من كابل الشاشة وأعيد تثبيت الكارت في الـ PCIe","أعمل فورمات للويندوز"],a:1,
+       why:"ابدأ بأسهل وأرخص حل: كابل مفكوك أو كارت مش مثبت كويس. الفورمات ملهاش علاقة بشاشة سودا قبل الإقلاع."}},
+    {screen:"(شاشة سوداء)",led:true,beep:[L,50,L,50,L,50,L,50,L,50,L],
+     q1:{t:"بيبات طويلة متواصلة تقريباً من غير ما الجهاز يقلع. غالباً المشكلة في؟",o:["الرامات (مش مثبتة أو تالفة)","الماوس","الطابعة"],a:0,
+       why:"البيبات المتواصلة أو المتكررة بسرعة في أغلب الأجهزة بتشاور على الرامات."},
+     q2:{t:"التصرف الصح؟",o:["أفصل الكهرباء، أطلّع الرامات وأعيد تركيبها (وأجرّب كل رامة لوحدها)","أستبدل المعالج","أعمل تحديث للـ BIOS"],a:0,
+       why:"إعادة التثبيت واختبار كل رامة لوحدها بتكشف التالفة بدون ما تصرف فلوس. افصل الكهرباء دايماً قبل ما تلمس القطع."}},
+    {screen:"(شاشة سوداء)",led:false,beep:[S,250,S,250,S,250,S,250,S,250,S],
+     q1:{t:"بيبات قصيرة متكررة والجهاز بيفصل ويشتغل. التشخيص المنطقي؟",o:["مشكلة في مصدر الطاقة أو توصيلاته","مشكلة في السماعات","مشكلة في الإنترنت"],a:0,
+       why:"البيبات القصيرة المتكررة في كتير من الأجهزة بتشاور على مصدر الطاقة (الباور) أو توصيلاته."},
+     q2:{t:"أول خطوة فحص؟",o:["أتأكد من إن كابلات الباور (24 pin وكابل المعالج) متثبتة، وأجرّب باور آخر لو متاح","أغيّر الهارد","أعمل Reset للراوتر"],a:0,
+       why:"الأرخص والأسرع: توصيلات الباور. بعدها تجربة باور مختلف لعزل المشكلة."}},
+    {screen:"(شاشة سوداء، المروحة بتلف ثانية وتقف)",led:false,beep:[],
+     q1:{t:"مفيش أي صوت، والمراوح بتلف ثانية وتقف. إيه المنطقي؟",o:["مفيش سماعة صوت متوصلة بالمازربورد، أو كابل باور المعالج ناقص","كارت الصوت بايظ","الويندوز اتحذف"],a:0,
+       why:"كتير من الأجهزة الحديثة مفيهاش Speaker داخلي أصلاً. ولو الجهاز بيفصل بسرعة، راجع كابل باور المعالج (4/8 pin)."},
+     q2:{t:"إيه الخطوة الأولى؟",o:["أركّب Speaker صغير للمازربورد وأراجع كابل باور المعالج","أغيّر المازربورد كلها","أبيع الجهاز"],a:0,
+       why:"الـ Speaker الصغير رخيص وبيدّيك صوت التشخيص، وكابل المعالج من أكتر الأسباب شيوعاً."}}
+  ];
+  var i=0,score=0,step=1,ctx=null,timer=null;
+  var $=function(x){return document.getElementById(x)};
+
+  function dots(){
+    var d=$("dots");d.innerHTML="";
+    var c=CASES[i];
+    if(!c.beep.length){d.textContent="(لا يوجد صوت)";return}
+    c.beep.forEach(function(ms){ if(ms===S||ms===L){var s=document.createElement("span");s.className=ms===L?"l":"s";d.appendChild(s)} });
+  }
+
+  function play(){
+    var c=CASES[i];
+    var items=[].slice.call($("dots").children);
+    if(!c.beep.length) return;
+    try{
+      ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+      var t=ctx.currentTime+0.05;
+      c.beep.forEach(function(ms,k){
+        var isBeep=(ms===S||ms===L);
+        if(isBeep){
+          var o=ctx.createOscillator(),g=ctx.createGain();
+          o.frequency.value=1000;o.connect(g);g.connect(ctx.destination);
+          g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.25,t+0.01);
+          g.gain.setValueAtTime(0.25,t+ms/1000-0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+ms/1000);
+          o.start(t);o.stop(t+ms/1000);
+        }
+        t+=ms/1000+(isBeep?0.12:0);
+      });
+    }catch(e){}
+    var at=0,n=0;
+    items.forEach(function(el){el.classList.remove("now")});
+    c.beep.forEach(function(ms){
+      var isBeep=(ms===S||ms===L);
+      if(isBeep){
+        (function(el,start,dur){
+          setTimeout(function(){el.classList.add("now")},start);
+          setTimeout(function(){el.classList.remove("now")},start+dur);
+        })(items[n],at,ms);n++;
+      }
+      at+=ms+(isBeep?120:0);
+    });
+  }
+
+  function load(){
+    var c=CASES[i];step=1;
+    $("scr").textContent=c.screen;
+    $("led").className="led"+(c.led?" on":"");
+    $("prog").textContent="الحالة "+(i+1)+" من "+CASES.length;
+    $("fill").style.width=(i/CASES.length*100)+"%";
+    $("fb").className="fb";$("next").style.display="none";
+    dots();ask();
+  }
+
+  function ask(){
+    var c=CASES[i],q=step===1?c.q1:c.q2;
+    var box=$("q");box.innerHTML="";
+    var h=document.createElement("h2");h.textContent=(step===1?"التشخيص: ":"الإجراء: ")+q.t;box.appendChild(h);
+    var w=document.createElement("div");w.className="opts";
+    q.o.forEach(function(txt,k){
+      var b=document.createElement("button");b.className="opt";b.textContent=txt;
+      b.addEventListener("click",function(){answer(k,w)});
+      w.appendChild(b);
+    });
+    box.appendChild(w);
+  }
+
+  function answer(k,w){
+    var c=CASES[i],q=step===1?c.q1:c.q2;
+    var bs=[].slice.call(w.children);
+    bs.forEach(function(b,j){b.disabled=true;if(j===q.a)b.classList.add("right");else if(j===k)b.classList.add("wrong")});
+    var ok=(k===q.a);
+    if(ok)score++;
+    $("score").textContent="الدرجة: "+score;
+    var fb=$("fb");fb.className="fb "+(ok?"ok":"bad");
+    fb.textContent=(ok?"صح. ":"مش دقيق. ")+q.why;
+    var nx=$("next");nx.style.display="inline-block";
+    nx.textContent=(step===1)?"كمّل لخطوة الإجراء":(i===CASES.length-1?"شوف النتيجة":"الحالة التالية");
+  }
+
+  $("next").addEventListener("click",function(){
+    $("fb").className="fb";$("next").style.display="none";
+    if(step===1){step=2;ask();return}
+    if(i===CASES.length-1){finish();return}
+    i++;load();
+  });
+
+  function finish(){
+    var total=CASES.length*2;
+    $("fill").style.width="100%";
+    var s=score===total?3:(score>=total*0.7?2:1);
+    $("stars").textContent=new Array(s+1).join("★")+new Array(4-s).join("☆");
+    $("endTxt").textContent="نتيجتك "+score+" من "+total+". القاعدة اللي لازم تفضل فاكرها: اسمع، لاحظ، وابدأ بأسهل وأرخص حل.";
+    $("end").classList.add("show");$("q").innerHTML="";$("pc").style.display="none";
+  }
+
+  $("play").addEventListener("click",play);
+  $("again").addEventListener("click",function(){
+    i=0;score=0;$("score").textContent="الدرجة: 0";$("end").classList.remove("show");$("pc").style.display="";load();
+  });
+  load();
+})();
+</script>
+</body>
+</html>

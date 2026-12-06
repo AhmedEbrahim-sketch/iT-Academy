@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5a4a">
+<title>درس تفاعلي: تثبيت Windows خطوة بخطوة</title>
+<style>
+:root{
+  --bg:#eef2ee; --panel:#ffffff; --ink:#18262b; --muted:#566a70; --line:#cfd9d4; --chip:#e8efe9;
+  --accent:#e0a21c; --ok:#1c8a4f; --bad:#c23b2e; --scr:#0f3a66; --scrink:#eaf3ff; --scrline:#5b86b5;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#10191c; --panel:#18262b; --ink:#e8efe9; --muted:#9db0b5; --line:#2b3d43; --chip:#22343a; --accent:#f2b134; --ok:#4cc783; --bad:#ff7a6b}
+}
+:root[data-theme="dark"]{--bg:#10191c; --panel:#18262b; --ink:#e8efe9; --muted:#9db0b5; --line:#2b3d43; --chip:#22343a; --accent:#f2b134; --ok:#4cc783; --bad:#ff7a6b}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","Noto Naskh Arabic",Arial,sans-serif;line-height:1.6}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.35rem;margin:0 0 2px}
+h2{font-size:1.05rem;margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 12px;font-size:.95rem}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .35s}
+.meta{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:12px}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{background:var(--accent);color:#1a1405;border:0;border-radius:10px;padding:9px 16px;font-weight:700}
+.hide{display:none}
+.scr{background:var(--scr);color:var(--scrink);border-radius:10px;padding:14px;margin-bottom:12px;direction:rtl;min-height:90px}
+.scr b{display:block;margin-bottom:6px}
+.scr table{width:100%;border-collapse:collapse;font-size:.85rem;direction:ltr;text-align:left}
+.scr th,.scr td{border:1px solid var(--scrline);padding:4px 8px}
+.scr .hl{background:rgba(255,255,255,.12)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.opts{display:grid;gap:8px}
+.opt{background:var(--chip);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:10px 12px;text-align:right}
+.opt.right{border-color:var(--ok);background:var(--panel)}
+.opt.wrong{border-color:var(--bad);background:var(--panel)}
+.opt:disabled{cursor:default}
+.fb{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);display:none}
+.fb.ok{border-color:var(--ok);display:block}.fb.bad{border-color:var(--bad);display:block}
+.end{display:none;background:var(--panel);border:2px solid var(--ok);border-radius:14px;padding:16px;text-align:center}
+.end.show{display:block}
+.stars{font-size:1.8rem;color:var(--accent);letter-spacing:4px}
+@media (prefers-reduced-motion: reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<p><a href="index.html" style="color:inherit">← العودة للمنصة</a></p>
+  <h1>الدرس 1 (كورس 2): تثبيت Windows خطوة بخطوة</h1>
+  <p class="sub">إنت الفني. عميل جابلك لابتوب بطيء وعايز نظام نضيف. خد القرار الصح في كل مرحلة.</p>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="meta"><span id="prog"></span><span id="score">الأخطاء: 0</span></div>
+
+  <div id="game">
+    <div class="scr" id="scr"></div>
+    <div class="panel">
+      <h2 id="qt"></h2>
+      <div class="opts" id="opts"></div>
+      <div class="fb" id="fb" role="status" aria-live="polite"></div>
+      <div style="margin-top:12px"><button class="btn hide" id="next">التالي</button></div>
+    </div>
+  </div>
+
+  <div class="end" id="end">
+    <h2>خلصت التثبيت بنجاح</h2>
+    <div class="stars" id="stars"></div>
+    <p id="endTxt"></p>
+    <button class="btn" id="again">ابدأ من الأول</button>
+  </div>
+</main>
+
+<script>
+(function(){
+  var S=[
+    {name:"قبل ما تبدأ",
+     scr:"<b>ملاحظة العميل</b>اللابتوب بطيء جداً، وعليه صور وملفات شغل مهمة، وعايز Windows جديد.",
+     q:"أول حاجة تعملها قبل أي تثبيت؟",
+     o:["أعمل نسخة احتياطية للملفات وأتأكد من العميل إيه اللي يتحفظ","أبدأ فورمات فوراً عشان أوفّر وقت","أثبّت الويندوز فوق القديم من غير سؤال"],a:0,
+     why:"التثبيت النضيف بيمسح البيانات. النسخة الاحتياطية وموافقة العميل أهم خطوة، والخطأ هنا ممكن يضيّع شغل العميل نهائياً."},
+    {name:"تجهيز فلاشة التثبيت",
+     scr:"<b>محتاج فلاشة إقلاع (Bootable USB)</b>الفلاشات المتاحة عندك: 2GB، و16GB.",
+     q:"إيه الطريقة الصح؟",
+     o:["فلاشة 16GB وملف ISO رسمي من موقع مايكروسوفت، وأحوّلها لفلاشة إقلاع بأداة رسمية","فلاشة 2GB وملف ISO من أي موقع تحميل","أنسخ ملف الـ ISO على الفلاشة كأنه ملف عادي"],a:0,
+     why:"ملف ISO من مصدر رسمي بيضمن إنه نضيف وبدون برمجيات خبيثة. والفلاشة لازم تتحول لإقلاع، النسخ العادي مش بيشتغل. 8GB أو أكتر كفاية عادة."},
+    {name:"الإقلاع من الفلاشة",
+     scr:"<b>الجهاز بيفتح على الويندوز القديم</b>الفلاشة موصلة بس مفيش أي حاجة بتحصل.",
+     q:"إزاي تخلي الجهاز يقلع من الفلاشة؟",
+     o:["أدوس مفتاح قائمة الإقلاع (Boot Menu) وقت التشغيل، وهو بيختلف حسب الشركة (مثل F12 أو Esc أو F8)، أو أغيّر ترتيب الإقلاع من الـ BIOS","أغيّر الرامات","أشيل الهارد من الجهاز"],a:0,
+     why:"الجهاز بيقلع من أول جهاز في ترتيب الإقلاع. المفتاح بيختلف من شركة لشركة، فشوف دليل الجهاز أو الرسالة اللي بتظهر في أول التشغيل."},
+    {name:"نوع التثبيت",
+     scr:"<b>Windows Setup</b>اختار نوع التثبيت: [Upgrade: تحديث الويندوز مع الاحتفاظ بالملفات] أو [Custom: تثبيت مخصص (متقدم)].",
+     q:"العميل عايز نظام نضيف تماماً. تختار إيه؟",
+     o:["Custom: تثبيت مخصص","Upgrade لأنه أسهل","أي واحد، مفيش فرق"],a:0,
+     why:"Custom هو اللي بيسمحلك تتحكم في الأقسام وتعمل تثبيت نضيف. Upgrade بيحتفظ بمشاكل النظام القديم."},
+    {name:"اختيار القسم",
+     scr:"<b>أين تريد تثبيت Windows؟</b><table><tr><th>Partition</th><th>الاسم</th><th>الحجم</th></tr><tr><td>1</td><td>System Reserved</td><td>100 MB</td></tr><tr class=\"hl\"><td>2</td><td>Windows (C:)</td><td>120 GB</td></tr><tr><td>3</td><td>بيانات العميل (D:)</td><td>300 GB</td></tr></table>",
+     q:"إنت خدت نسخة احتياطية بالفعل. تثبّت فين من غير ما تأثر على D:؟",
+     o:["على القسم 2 (Windows C:) بعد عمل Format له، وأسيب D: زي ما هو","أمسح كل الأقسام وأبدأ من الصفر","أثبّت على القسم 3 لأنه الأكبر"],a:0,
+     why:"القسم 2 هو اللي عليه النظام القديم. D: عليه بيانات العميل فمتلمسوش. وحتى بعد النسخة الاحتياطية، الحذر مطلوب لأن مسح القسم الغلط ما بيترجعش."},
+    {name:"بعد أول تشغيل",
+     scr:"<b>اتثبّت Windows ودخلت على سطح المكتب</b>الإنترنت شغال، لكن الصوت والكارت الرسومي لسه بيشتغلوا بتعريفات عامة.",
+     q:"أول حاجة تعملها؟",
+     o:["Windows Update، وبعدين تعريفات الجهاز من موقع الشركة المصنعة، وأفعّل الحماية","أسلّم الجهاز فوراً","أنزّل تعريفات من أول موقع بيظهر في جوجل"],a:0,
+     why:"التحديثات والتعريفات الرسمية بتصلح 90% من مشاكل ما بعد التثبيت. التعريفات من مواقع مجهولة طريق مباشر للفيروسات."},
+    {name:"التسليم",
+     scr:"<b>الجهاز جاهز</b>رجّعت ملفات العميل على الجهاز من النسخة الاحتياطية.",
+     q:"قبل التسليم للعميل؟",
+     o:["أختبر الإنترنت والصوت والطابعة والملفات، وأوثّق اللي اتعمل، وأوريه إن كل حاجة شغالة","أديه الجهاز وأمشي","أمسح النسخة الاحتياطية فوراً"],a:0,
+     why:"الاختبار قبل التسليم بيمنع الرجوع بشكاوى. والتوثيق بيحميك ويساعد أي فني تاني. وما تمسحش النسخة الاحتياطية إلا لما العميل يتأكد إن كل ملفاته موجودة."}
+  ];
+  var i=0,errs=0,$=function(x){return document.getElementById(x)};
+  function show(){
+    var s=S[i];
+    $("scr").innerHTML=s.scr;
+    $("qt").textContent=s.name+": "+s.q;
+    $("prog").textContent="الخطوة "+(i+1)+" من "+S.length;
+    $("fill").style.width=(i/S.length*100)+"%";
+    $("fb").className="fb";$("next").classList.add("hide");
+    var w=$("opts");w.innerHTML="";
+    s.o.forEach(function(t,k){
+      var b=document.createElement("button");b.className="opt";b.textContent=t;
+      b.addEventListener("click",function(){
+        [].forEach.call(w.children,function(x,j){x.disabled=true;if(j===s.a)x.classList.add("right");else if(j===k)x.classList.add("wrong")});
+        var ok=k===s.a;if(!ok){errs++;$("score").textContent="الأخطاء: "+errs}
+        var fb=$("fb");fb.className="fb "+(ok?"ok":"bad");fb.textContent=(ok?"قرار صح. ":"مش دقيق. ")+s.why;
+        $("next").classList.remove("hide");$("next").textContent=(i===S.length-1)?"شوف النتيجة":"الخطوة التالية";
+      });
+      w.appendChild(b);
+    });
+  }
+  $("next").addEventListener("click",function(){
+    if(i===S.length-1){
+      $("fill").style.width="100%";$("game").classList.add("hide");
+      var s=errs===0?3:(errs<=2?2:1);
+      $("stars").textContent=new Array(s+1).join("★")+new Array(4-s).join("☆");
+      $("endTxt").textContent="أخطاؤك: "+errs+". القاعدة الذهبية: احفظ بيانات العميل الأول، وتأكد من القسم قبل ما تعمل Format.";
+      $("end").classList.add("show");return;
+    }
+    i++;show();
+  });
+  $("again").addEventListener("click",function(){
+    i=0;errs=0;$("score").textContent="الأخطاء: 0";$("end").classList.remove("show");$("game").classList.remove("hide");show();
+  });
+  show();
+})();
+</script>
+</body>
+</html>

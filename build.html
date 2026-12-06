@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5a4a">
+<title>درس تفاعلي: جمّع جهاز بميزانية</title>
+<style>
+:root{
+  --bg:#eef2ee; --panel:#ffffff; --ink:#18262b; --muted:#566a70; --line:#cfd9d4; --chip:#e8efe9;
+  --accent:#e0a21c; --ok:#1c8a4f; --bad:#c23b2e;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#10191c; --panel:#18262b; --ink:#e8efe9; --muted:#9db0b5; --line:#2b3d43; --chip:#22343a; --accent:#f2b134; --ok:#4cc783; --bad:#ff7a6b}
+}
+:root[data-theme="dark"]{--bg:#10191c; --panel:#18262b; --ink:#e8efe9; --muted:#9db0b5; --line:#2b3d43; --chip:#22343a; --accent:#f2b134; --ok:#4cc783; --bad:#ff7a6b}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","Noto Naskh Arabic",Arial,sans-serif;line-height:1.6}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.35rem;margin:0 0 2px}
+.sub{color:var(--muted);margin:0 0 12px;font-size:.95rem}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:.85rem;color:var(--muted);margin-bottom:12px}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{background:var(--accent);color:#1a1405;border:0;border-radius:10px;padding:9px 16px;font-weight:700}
+.brief{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.brief h2{margin:0 0 4px;font-size:1.05rem}
+.brief ul{margin:6px 0 0;padding-inline-start:20px}
+.meter{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:8px 0}
+.mbar{height:12px;background:var(--line);border-radius:99px;overflow:hidden}
+.mbar i{display:block;height:100%;width:0;background:var(--ok);transition:width .25s,background .25s}
+.mbar i.over{background:var(--bad)}
+.mtxt{display:flex;justify-content:space-between;font-size:.9rem;margin-top:4px}
+.cat{margin:12px 0}
+.cat h3{margin:0 0 6px;font-size:.98rem}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{background:var(--chip);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:8px 12px;text-align:right}
+.opt small{display:block;color:var(--muted);font-size:.78rem}
+.opt.sel{border-color:var(--accent);background:var(--panel);box-shadow:0 0 0 3px var(--accent)}
+.res{margin-top:14px;display:grid;gap:6px}
+.chk{padding:8px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.chk.p{border-color:var(--ok)}.chk.f{border-color:var(--bad)}
+.chk b{margin-inline-end:6px}
+.end{display:none;background:var(--panel);border:2px solid var(--ok);border-radius:14px;padding:16px;margin-top:14px;text-align:center}
+.end.show{display:block}
+.stars{font-size:1.8rem;color:var(--accent);letter-spacing:4px}
+@media (prefers-reduced-motion: reduce){.mbar i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<p><a href="index.html" style="color:inherit">← العودة للمنصة</a></p>
+  <h1>الدرس 3: جمّع جهاز بميزانية</h1>
+  <p class="sub">العميل بيحدد احتياجه وميزانيته. اختار القطع، وبعدين اضغط افحص الجهاز.</p>
+  <div class="note">الأسعار هنا وحدات تعليمية مش جنيه، عشان الأسعار الحقيقية بتتغير باستمرار.</div>
+
+  <div class="brief" id="brief"></div>
+  <div class="meter"><div class="mbar"><i id="mfill"></i></div><div class="mtxt"><span id="mcost">التكلفة: 0</span><span id="mbud"></span></div></div>
+
+  <div id="cats"></div>
+  <button class="btn" id="check">افحص الجهاز</button>
+  <div class="res" id="res" role="status" aria-live="polite"></div>
+  <div style="margin-top:12px"><button class="btn" id="next" style="display:none">العميل التالي</button></div>
+
+  <div class="end" id="end">
+    <h2>خلصت الدرس</h2>
+    <div class="stars" id="stars"></div>
+    <p id="endTxt"></p>
+    <button class="btn" id="again">ابدأ من الأول</button>
+  </div>
+</main>
+
+<script>
+(function(){
+  var CATS=[
+    {id:"cpu",t:"المعالج",o:[
+      {n:"6 أنوية، سوكت AM4",c:8,sock:"AM4",cores:6,w:65},
+      {n:"8 أنوية، سوكت AM5",c:12,sock:"AM5",cores:8,w:90}]},
+    {id:"mb",t:"المازربورد",o:[
+      {n:"سوكت AM4 + رامات DDR4",c:6,sock:"AM4",ram:"DDR4"},
+      {n:"سوكت AM5 + رامات DDR5",c:10,sock:"AM5",ram:"DDR5"}]},
+    {id:"ram",t:"الرامات (16GB)",o:[
+      {n:"DDR4",c:4,ram:"DDR4"},
+      {n:"DDR5",c:7,ram:"DDR5"}]},
+    {id:"gpu",t:"كارت الشاشة",o:[
+      {n:"بدون كارت (الرسومات المدمجة)",c:0,lvl:0,w:0},
+      {n:"كارت متوسط",c:12,lvl:1,w:170},
+      {n:"كارت قوي",c:22,lvl:2,w:320}]},
+    {id:"psu",t:"الباور",o:[
+      {n:"450W",c:3,watt:450},{n:"650W",c:5,watt:650},{n:"850W",c:8,watt:850}]},
+    {id:"sto",t:"التخزين",o:[
+      {n:"HDD 1TB",c:2,ssd:false,gb:1000},
+      {n:"SSD 512GB",c:4,ssd:true,gb:512},
+      {n:"SSD 1TB",c:7,ssd:true,gb:1000}]}
+  ];
+  var JOBS=[
+    {t:"العميل 1: جهاز مكتبي",d:"موظف محاسبة بيشتغل على إكسيل وإيميلات.",bud:30,
+     req:["محتاج جهاز سريع الفتح: التخزين لازم يكون SSD","مش محتاج كارت شاشة منفصل"],
+     need:function(s){return[
+       [s.sto&&s.sto.ssd,"التخزين SSD عشان الجهاز يفتح بسرعة"],
+       [s.gpu&&s.gpu.lvl===0,"الكارت المنفصل مش مطلوب هنا: فلوس زيادة من غير فايدة"]]}},
+    {t:"العميل 2: ألعاب متوسطة",d:"طالب عايز يلعب ألعاب عادية على ميزانية محدودة.",bud:45,
+     req:["كارت شاشة متوسط أو أقوى","SSD لتحميل سريع"],
+     need:function(s){return[
+       [s.gpu&&s.gpu.lvl>=1,"الألعاب محتاجة كارت شاشة متوسط على الأقل"],
+       [s.sto&&s.sto.ssd,"التخزين SSD"]]}},
+    {t:"العميل 3: مونتاج فيديو",d:"مونتير فري لانس محتاج جهاز يتحمل برامج المونتاج.",bud:60,
+     req:["معالج 8 أنوية","كارت شاشة متوسط أو أقوى","SSD بسعة 1TB"],
+     need:function(s){return[
+       [s.cpu&&s.cpu.cores>=8,"المونتاج محتاج معالج بـ 8 أنوية"],
+       [s.gpu&&s.gpu.lvl>=1,"كارت شاشة متوسط على الأقل"],
+       [s.sto&&s.sto.ssd&&s.sto.gb>=1000,"SSD بسعة 1TB"]]}}
+  ];
+  var j=0,sel={},tries=0,total=0;
+  var $=function(x){return document.getElementById(x)};
+
+  function cost(){var t=0;CATS.forEach(function(c){if(sel[c.id])t+=sel[c.id].c});return t}
+  function meter(){
+    var c=cost(),b=JOBS[j].bud;
+    $("mcost").textContent="التكلفة: "+c;$("mbud").textContent="الميزانية: "+b;
+    var f=$("mfill");f.style.width=Math.min(100,c/b*100)+"%";f.className=c>b?"over":"";
+  }
+  function build(){
+    var h=JOBS[j];
+    $("brief").innerHTML="<h2></h2><div></div><ul></ul>";
+    $("brief").children[0].textContent=h.t;
+    $("brief").children[1].textContent=h.d+" الميزانية: "+h.bud+" وحدة.";
+    h.req.forEach(function(r){var li=document.createElement("li");li.textContent=r;$("brief").children[2].appendChild(li)});
+    var box=$("cats");box.innerHTML="";
+    CATS.forEach(function(c){
+      var d=document.createElement("div");d.className="cat";
+      var hh=document.createElement("h3");hh.textContent=c.t;d.appendChild(hh);
+      var w=document.createElement("div");w.className="opts";
+      c.o.forEach(function(o){
+        var b=document.createElement("button");b.className="opt";
+        b.innerHTML=o.n+"<small>"+o.c+" وحدة</small>";
+        b.addEventListener("click",function(){
+          sel[c.id]=o;
+          [].forEach.call(w.children,function(x){x.classList.remove("sel")});b.classList.add("sel");
+          meter();
+        });
+        w.appendChild(b);
+      });
+      d.appendChild(w);box.appendChild(d);
+    });
+    $("res").innerHTML="";$("next").style.display="none";$("check").style.display="";
+    sel={};tries=0;meter();
+  }
+  function row(ok,txt){
+    var d=document.createElement("div");d.className="chk "+(ok?"p":"f");
+    d.innerHTML="<b>"+(ok?"✔":"✘")+"</b>";d.appendChild(document.createTextNode(txt));$("res").appendChild(d);return ok;
+  }
+  function check(){
+    var r=$("res");r.innerHTML="";tries++;
+    var miss=CATS.filter(function(c){return !sel[c.id]});
+    if(miss.length){row(false,"لسه ناقص: "+miss.map(function(c){return c.t}).join("، "));return}
+    var s=sel,ok=true;
+    ok=row(s.cpu.sock===s.mb.sock,s.cpu.sock===s.mb.sock?"المعالج والمازربورد نفس السوكت ("+s.cpu.sock+")":"السوكت مش متطابق: المعالج "+s.cpu.sock+" والمازربورد "+s.mb.sock+". مش هيركب.")&&ok;
+    ok=row(s.ram.ram===s.mb.ram,s.ram.ram===s.mb.ram?"نوع الرامات يطابق المازربورد ("+s.ram.ram+")":"الرامات "+s.ram.ram+" والمازربورد بيدعم "+s.mb.ram+". مش هتركب.")&&ok;
+    var draw=s.cpu.w+50+s.gpu.w,need=Math.ceil(draw*1.4);
+    var pOk=s.psu.watt>=need;
+    ok=row(pOk,pOk?"الباور كفاية (الاستهلاك التقريبي "+draw+"W، والمطلوب مع هامش أمان حوالي "+need+"W)":"الباور ضعيف: الاستهلاك التقريبي "+draw+"W ولازم باور حوالي "+need+"W على الأقل عشان يشتغل بثبات.")&&ok;
+    var c=cost(),b=JOBS[j].bud;
+    ok=row(c<=b,c<=b?"التكلفة "+c+" ضمن الميزانية ("+b+")":"التكلفة "+c+" فوق الميزانية ("+b+"). وفّر في حاجة مش أساسية.")&&ok;
+    JOBS[j].need(s).forEach(function(n){ok=row(!!n[0],(n[0]?"":"ناقص: ")+n[1])&&ok});
+    if(ok){
+      var pts=tries===1?3:(tries<=3?2:1);total+=pts;
+      var d=document.createElement("div");d.className="chk p";d.textContent="الجهاز سليم ومناسب للعميل. حاولت "+tries+" مرة.";r.appendChild(d);
+      $("check").style.display="none";
+      $("next").style.display="inline-block";
+      $("next").textContent=(j===JOBS.length-1)?"شوف النتيجة":"العميل التالي";
+    }
+  }
+  $("check").addEventListener("click",check);
+  $("next").addEventListener("click",function(){
+    if(j===JOBS.length-1){
+      var max=JOBS.length*3,s=total>=max-1?3:(total>=max-3?2:1);
+      $("stars").textContent=new Array(s+1).join("★")+new Array(4-s).join("☆");
+      $("endTxt").textContent="جمّعت "+JOBS.length+" أجهزة بنجاح. القاعدة: تأكد من التوافق الأول (سوكت ورامات وباور)، وبعدين من الميزانية والاحتياج.";
+      $("end").classList.add("show");
+      ["brief","cats","check","res","next"].forEach(function(x){$(x).style.display="none"});
+      document.querySelector(".meter").style.display="none";
+      return;
+    }
+    j++;build();window.scrollTo(0,0);
+  });
+  $("again").addEventListener("click",function(){
+    j=0;total=0;$("end").classList.remove("show");
+    $("brief").style.display="";$("cats").style.display="";$("res").style.display="";
+    document.querySelector(".meter").style.display="";build();
+  });
+  build();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5a4a">
+<title>درس تفاعلي: ركّب المازربورد</title>
+<style>
+:root{
+  --bg:#eef2ee; --panel:#ffffff; --ink:#18262b; --muted:#566a70; --line:#cfd9d4;
+  --pcb:#0f5a4a; --pcb2:#0b4538; --copper:#c88b4a; --slot:#0a2f27; --accent:#e0a21c; --ok:#1c8a4f; --bad:#c23b2e; --chip:#e8efe9;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#10191c; --panel:#18262b; --ink:#e8efe9; --muted:#9db0b5; --line:#2b3d43; --chip:#22343a; --accent:#f2b134; --ok:#4cc783; --bad:#ff7a6b}
+}
+:root[data-theme="dark"]{--bg:#10191c; --panel:#18262b; --ink:#e8efe9; --muted:#9db0b5; --line:#2b3d43; --chip:#22343a; --accent:#f2b134; --ok:#4cc783; --bad:#ff7a6b}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","Noto Naskh Arabic",Arial,sans-serif;line-height:1.6}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.35rem;margin:0 0 2px}
+.sub{color:var(--muted);margin:0 0 14px;font-size:.95rem}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .35s}
+.meta{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.safety{background:var(--panel);border:2px dashed var(--accent);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.safety p{margin:0 0 8px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--accent);color:#1a1405;border:0;border-radius:10px;padding:9px 16px;font-weight:700}
+.btn:focus-visible,.part:focus-visible,.slot:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.board{position:relative;width:100%;aspect-ratio:1/1;max-height:560px;background:var(--pcb);border-radius:14px;border:3px solid var(--pcb2);
+  background-image:linear-gradient(var(--pcb2) 1px,transparent 1px),linear-gradient(90deg,var(--pcb2) 1px,transparent 1px);background-size:28px 28px;direction:ltr;overflow:hidden}
+.board.locked{filter:grayscale(.7) brightness(.8)}
+.slot{position:absolute;background:var(--slot);border:2px solid var(--copper);border-radius:6px;color:#e8efe9;font-size:.72rem;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px;line-height:1.25;transition:background .2s,transform .2s}
+.slot.target{background:#145246;border-style:dashed}
+.slot.filled{background:var(--ok);border-color:#fff;color:#fff;font-weight:700}
+.slot.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media (prefers-reduced-motion: reduce){.slot.shake{animation:none}.bar i{transition:none}}
+.s-cpu{left:28%;top:16%;width:26%;height:24%}
+.s-ram1{left:62%;top:8%;width:7%;height:40%}
+.s-ram2{left:71%;top:8%;width:7%;height:40%}
+.s-pwr{left:83%;top:8%;width:9%;height:40%}
+.s-ssd{left:8%;top:50%;width:30%;height:8%}
+.s-gpu{left:8%;top:66%;width:78%;height:9%}
+.s-ram1 span,.s-ram2 span,.s-pwr span{writing-mode:vertical-rl;transform:rotate(180deg)}
+.msg{min-height:3.4em;margin:12px 0;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.msg.ok{border-color:var(--ok)} .msg.bad{border-color:var(--bad)}
+.tray-t{font-weight:700;margin:6px 0}
+.tray{display:flex;flex-wrap:wrap;gap:8px}
+.part{background:var(--chip);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:8px 12px;min-width:104px;text-align:center}
+.part small{display:block;color:var(--muted);font-size:.75rem}
+.part.sel{border-color:var(--accent);background:var(--panel);box-shadow:0 0 0 3px var(--accent)}
+.part.used{display:none}
+.part[draggable=true]{cursor:grab}
+.end{display:none;background:var(--panel);border:2px solid var(--ok);border-radius:14px;padding:16px;margin-top:14px;text-align:center}
+.end.show{display:block}
+.end h2{margin:0 0 6px}
+.stars{font-size:1.8rem;color:var(--accent);letter-spacing:4px}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 14px;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<p><a href="index.html" style="color:inherit">← العودة للمنصة</a></p>
+  <h1>الدرس 1: ركّب المازربورد بنفسك</h1>
+  <p class="sub">اختار القطعة من الأسفل، وبعدين اضغط على مكانها الصح في اللوحة (أو اسحبها).</p>
+
+  <div class="bar"><i id="fill"></i></div>
+  <div class="meta"><span id="prog">0 من 6 قطع</span><span id="errs">الأخطاء: 0</span></div>
+
+  <div class="safety" id="safety">
+    <p><b>قبل أي حاجة: السلامة.</b> الشحنات الساكنة ممكن تحرق القطع من غير ما تحس.</p>
+    <button class="btn" id="safeBtn">فصلت الكهرباء ولبست سوار الأرضي</button>
+  </div>
+
+  <div class="board locked" id="board" aria-label="لوحة المازربورد">
+    <button class="slot s-cpu" data-slot="cpu"><span>سوكت المعالج</span></button>
+    <button class="slot s-ram1" data-slot="ram"><span>شق الرامات 1</span></button>
+    <button class="slot s-ram2" data-slot="ram"><span>شق الرامات 2</span></button>
+    <button class="slot s-pwr" data-slot="pwr"><span>كونكتور الباور 24 pin</span></button>
+    <button class="slot s-ssd" data-slot="ssd"><span>M.2 للـ SSD</span></button>
+    <button class="slot s-gpu" data-slot="gpu"><span>PCIe x16 لكارت الشاشة</span></button>
+  </div>
+
+  <div class="msg" id="msg" role="status" aria-live="polite">اضغط على زر السلامة الأول عشان تبدأ.</div>
+
+  <div class="tray-t">القطع المتاحة</div>
+  <div class="tray" id="tray"></div>
+
+  <div class="end" id="end">
+    <h2>الجهاز اتركّب بنجاح</h2>
+    <div class="stars" id="stars"></div>
+    <p id="endTxt"></p>
+    <button class="btn" id="again">ابدأ من الأول</button>
+  </div>
+</main>
+
+<script>
+(function(){
+  var PARTS=[
+    {id:"cpu",name:"معالج",sub:"Intel/AMD",type:"cpu",ok:"المعالج بيتركب من غير ضغط: طابق السهم الصغير على الزاوية مع علامة السوكت، وبعدين اقفل الذراع."},
+    {id:"ram1",name:"رامة DDR5",sub:"16GB",type:"ram",ok:"الرامة دخلت. كل رامة ليها فتحة صغيرة (Notch) بتمنع تركيبها بالمقلوب."},
+    {id:"ram2",name:"رامة DDR5",sub:"16GB",type:"ram",ok:"رامتين مع بعض بيشغّلوا Dual Channel وده بيرفع السرعة."},
+    {id:"ram4",name:"رامة DDR4",sub:"قديمة",type:"ram4",ok:""},
+    {id:"ssd",name:"هارد SSD M.2",sub:"NVMe",type:"ssd",ok:"الـ SSD بيتثبت بمسمار صغير في آخره عشان ما يرفعش لفوق."},
+    {id:"gpu",name:"كارت شاشة",sub:"PCIe",type:"gpu",ok:"كارت الشاشة بيتركب في أطول شق PCIe، لحد ما تسمع كليك التثبيت."},
+    {id:"pwr",name:"كابل باور",sub:"24 pin",type:"pwr",ok:"كابل الباور بيدي المازربورد الكهرباء كلها. اتأكد إنه دخل لآخره."}
+  ];
+  var NEED=6, placed={}, used={}, sel=null, errors=0, safe=false;
+  var $=function(i){return document.getElementById(i)};
+  var tray=$("tray"), msg=$("msg"), slots=[].slice.call(document.querySelectorAll(".slot"));
+
+  function say(t,k){msg.textContent=t;msg.className="msg"+(k?" "+k:"")}
+
+  function renderTray(){
+    tray.innerHTML="";
+    PARTS.forEach(function(p){
+      var b=document.createElement("button");
+      b.className="part"+(used[p.id]?" used":"")+(sel===p.id?" sel":"");
+      b.draggable=true; b.dataset.id=p.id;
+      b.innerHTML=p.name+"<small>"+p.sub+"</small>";
+      b.addEventListener("click",function(){
+        if(!safe){say("ابدأ بزر السلامة الأول.","bad");return}
+        sel=(sel===p.id)?null:p.id; renderTray();
+        if(sel){say("اخترت: "+p.name+". دلوقتي اضغط على مكانها في اللوحة.")}
+      });
+      b.addEventListener("dragstart",function(e){
+        if(!safe){e.preventDefault();return}
+        sel=p.id; e.dataTransfer.setData("text/plain",p.id); renderTray();
+      });
+      tray.appendChild(b);
+    });
+  }
+
+  function tryPlace(slotEl,partId){
+    var p=PARTS.filter(function(x){return x.id===partId})[0];
+    if(!p) return;
+    var st=slotEl.dataset.slot, key=slotEl.className;
+    if(slotEl.classList.contains("filled")){say("المكان ده متركّب فيه قطعة بالفعل.","bad");return}
+    if(p.type==="ram4"&&st==="ram"){
+      fail(slotEl,"رامة DDR4 مش هتركب هنا. الفتحة (Notch) في مكان مختلف عن DDR5، وده مقصود عشان ما تتركبش غلط. لازم الرامة تطابق نوع المازربورد.");return;
+    }
+    if(p.type!==st){
+      fail(slotEl,"القطعة دي ("+p.name+") مش بتتركب في "+slotEl.textContent+". راجع شكل القطعة ووظيفتها وجرّب مكان تاني.");return;
+    }
+    slotEl.classList.add("filled"); slotEl.classList.remove("target");
+    slotEl.innerHTML="<span>"+p.name+"</span>";
+    used[p.id]=true; placed[p.id]=true; sel=null;
+    var n=Object.keys(placed).length;
+    $("fill").style.width=(n/NEED*100)+"%";
+    $("prog").textContent=n+" من "+NEED+" قطع";
+    say("صح. "+p.ok,"ok");
+    renderTray();
+    if(n===NEED) finish();
+  }
+
+  function fail(el,t){
+    errors++; $("errs").textContent="الأخطاء: "+errors;
+    el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
+    say(t,"bad"); sel=null; renderTray();
+  }
+
+  function finish(){
+    var s=errors===0?3:(errors<=3?2:1);
+    $("stars").textContent=new Array(s+1).join("★")+new Array(4-s).join("☆");
+    $("endTxt").textContent=errors===0?"من غير ولا غلطة. ممتاز.":"أخطاءك: "+errors+". حاول تاني وشوف تقدر توصل لصفر.";
+    $("end").classList.add("show");
+    say("خلصت كل القطع. الدرس الجاي: تشغيل الجهاز لأول مرة وقراءة صوت الـ Beep.","ok");
+  }
+
+  slots.forEach(function(s){
+    s.addEventListener("click",function(){
+      if(!safe){say("ابدأ بزر السلامة الأول.","bad");return}
+      if(!sel){say("اختار قطعة من الأسفل الأول.");return}
+      tryPlace(s,sel);
+    });
+    s.addEventListener("dragover",function(e){if(safe)e.preventDefault()});
+    s.addEventListener("drop",function(e){
+      e.preventDefault(); var id=e.dataTransfer.getData("text/plain"); if(id) tryPlace(s,id);
+    });
+  });
+
+  $("safeBtn").addEventListener("click",function(){
+    safe=true; $("board").classList.remove("locked"); $("safety").style.display="none";
+    slots.forEach(function(s){s.classList.add("target")});
+    say("تمام. ابدأ بالمعالج: اختاره من الأسفل واضغط على سوكته.");
+  });
+
+  function reset(){
+    placed={}; used={}; sel=null; errors=0;
+    slots.forEach(function(s){
+      s.classList.remove("filled"); s.classList.add("target");
+    });
+    var labels={cpu:"سوكت المعالج",pwr:"كونكتور الباور 24 pin",ssd:"M.2 للـ SSD",gpu:"PCIe x16 لكارت الشاشة"};
+    document.querySelector(".s-cpu").innerHTML="<span>"+labels.cpu+"</span>";
+    document.querySelector(".s-ram1").innerHTML="<span>شق الرامات 1</span>";
+    document.querySelector(".s-ram2").innerHTML="<span>شق الرامات 2</span>";
+    document.querySelector(".s-pwr").innerHTML="<span>"+labels.pwr+"</span>";
+    document.querySelector(".s-ssd").innerHTML="<span>"+labels.ssd+"</span>";
+    document.querySelector(".s-gpu").innerHTML="<span>"+labels.gpu+"</span>";
+    $("fill").style.width="0"; $("prog").textContent="0 من 6 قطع"; $("errs").textContent="الأخطاء: 0";
+    $("end").classList.remove("show"); say("ابدأ بالمعالج.");
+    renderTray();
+  }
+  $("again").addEventListener("click",reset);
+  renderTray();
+})();
+</script>
+</body>
+</html>
