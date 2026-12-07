@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5a4a">
+<title>اختبار الوحدة</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main>
+  <a class="back" href="index.html#courses">← العودة للمنصة</a>
+  <h1 id="title">اختبار الوحدة</h1>
+  <p class="sub" id="sub"></p>
+  <div id="gate" class="card hide"></div>
+  <div id="quiz" class="hide">
+    <div class="bar"><i id="fill" style="width:0"></i></div>
+    <div class="meta"><span id="prog"></span><span>النجاح من 70%</span></div>
+    <div class="card"><h2 id="qt"></h2><div class="opts" id="opts"></div>
+      <div style="margin-top:12px"><button class="btn" id="next" disabled>التالي</button></div></div>
+  </div>
+  <div id="result" class="card hide"></div>
+</main>
+<script src="bank.js"></script>
+<script>
+(function(){
+  var B=window.BANK,$=function(x){return document.getElementById(x)},id=(location.hash||"").slice(1),mod=B.mod(id);
+  if(!mod){$("gate").classList.remove("hide");$("gate").textContent="الوحدة غير موجودة. ارجع للمنصة.";return}
+  $("title").textContent="اختبار: "+mod.title;
+  if(!B.Store.get().read[id]){
+    $("gate").classList.remove("hide");
+    $("gate").innerHTML='<h2>اقرأ الوحدة الأول</h2><p class="sub">الاختبار بيفتح بعد مذاكرة الوحدة.</p><a class="btn" href="study.html#'+id+'">اذهب للمذاكرة</a>';
+    return;
+  }
+  var Q=B.shuffle(B.qs(id)),total=Q.length,i=0,sel=-1,order=[],log=[];
+  $("sub").textContent=total+" أسئلة، بعضها نظري وبعضها عملي. اختار الإجابة الأنسب، والنتيجة بتظهر في الآخر.";
+  function show(){
+    var q=Q[i];sel=-1;$("quiz").classList.remove("hide");
+    $("qt").textContent=(i+1)+". "+q[3];
+    $("prog").textContent="السؤال "+(i+1)+" من "+total+" ("+(q[1]==="th"?"نظري":"عملي")+")";
+    $("fill").style.width=(i/total*100)+"%";
+    $("next").disabled=true;$("next").textContent=i===total-1?"إنهاء الاختبار":"التالي";
+    order=B.shuffle(q[4].map(function(t,k){return {t:t,ok:k===0}}));
+    var w=$("opts");w.innerHTML="";
+    order.forEach(function(o,k){
+      var b=document.createElement("button");b.className="opt";b.textContent=o.t;
+      b.addEventListener("click",function(){sel=k;[].forEach.call(w.children,function(x,j){x.classList.toggle("sel",j===k)});$("next").disabled=false});
+      w.appendChild(b);
+    });
+  }
+  $("next").addEventListener("click",function(){
+    var q=Q[i],ok=order[sel].ok;log.push({q:q,ok:ok});
+    if(i===total-1){finish();return}
+    i++;show();
+  });
+  function finish(){
+    var th=[0,0],pr=[0,0],sc=0;
+    log.forEach(function(x){var a=x.q[1]==="th"?th:pr;a[1]++;if(x.ok){a[0]++;sc++}});
+    var pct=Math.round(sc/total*100),pass=pct>=70;
+    B.Store.update(function(m){var o=m.tests[id]||{best:0,passed:false};m.tests[id]={best:Math.max(o.best||0,pct),passed:!!(o.passed||pass),last:pct,th:Math.round(th[0]/Math.max(th[1],1)*100),pr:Math.round(pr[0]/Math.max(pr[1],1)*100)}});
+    $("quiz").classList.add("hide");
+    var r=$("result");r.classList.remove("hide");r.style.borderColor=pass?"var(--ok)":"var(--bad)";r.style.textAlign="center";
+    var wrong=log.filter(function(x){return !x.ok});
+    r.innerHTML='<h2>'+(pass?"مبروك، اجتزت اختبار الوحدة":"محتاج مراجعة قبل ما تعيد")+'</h2><div class="big"></div><p class="sub"></p><p><a class="btn" href="index.html#courses">الكورسات</a> <a class="btn alt" href="study.html#'+id+'">راجع الوحدة</a> <button class="btn alt" id="retry">أعد الاختبار</button></p><div class="rev" style="text-align:right"><h2>مراجعة الأخطاء</h2></div>';
+    r.querySelector(".big").textContent=pct+"%";
+    r.querySelector(".sub").textContent=sc+" من "+total+" · النظري "+th[0]+"/"+th[1]+" · العملي "+pr[0]+"/"+pr[1];
+    var rev=r.querySelector(".rev");
+    if(!wrong.length){var p=document.createElement("p");p.className="sub";p.textContent="مفيش أخطاء. ممتاز.";rev.appendChild(p)}
+    wrong.forEach(function(x){var d=document.createElement("div");d.className="it";var b=document.createElement("b");b.textContent=x.q[3];var s=document.createElement("div");s.className="sub";s.style.margin="4px 0 0";s.textContent="الصح: "+x.q[4][0]+" — "+x.q[5];d.appendChild(b);d.appendChild(s);rev.appendChild(d)});
+    document.getElementById("retry").addEventListener("click",function(){Q=B.shuffle(B.qs(id));i=0;log=[];r.classList.add("hide");show()});
+  }
+  show();
+})();
+</script>
+</body>
+</html>

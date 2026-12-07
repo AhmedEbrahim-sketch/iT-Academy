@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5a4a">
+<title>وضع المقابلة: تقييم مرشح</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main>
+  <a class="back noprint" href="index.html">← العودة للمنصة</a>
+  <h1>وضع المقابلة: تقييم مرشح</h1>
+  <p class="sub noprint">اختبار قصير يقيس الخبرة النظرية والعملية لمرشح جديد، وبيطلع تقرير بالمستوى ونقاط القوة والضعف.</p>
+  <div id="v"></div>
+</main>
+<script src="bank.js"></script>
+<script>
+(function(){
+  var B=window.BANK,root=document.getElementById("v"),timer=null;
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  function clear(){root.innerHTML="";if(timer){clearInterval(timer);timer=null}}
+  function fmt(s){var m=Math.floor(s/60),r=s%60;return m+":"+(r<10?"0":"")+r}
+  function level(p){return p>=85?"خبير":p>=65?"متقدم":p>=40?"متوسط":"مبتدئ"}
+  var LV={"مبتدئ":"معلوماته الأساسية محدودة. يحتاج تدريب على أساسيات الهاردوير والتشخيص قبل ما يتعامل مع الأعطال باستقلال.",
+    "متوسط":"يعرف الأساسيات ويتعامل مع الأعطال الشائعة، ومحتاج إشراف أو توجيه في الحالات المعقدة.",
+    "متقدم":"خبرة جيدة، ويقدر يشخّص ويحل أغلب الأعطال باستقلالية.",
+    "خبير":"مستوى مرتفع في أغلب المحاور. يصلح للحالات المعقدة، ويُنصح بتأكيد ذلك في المقابلة الشخصية."};
+
+  // ---------- شاشة البداية ----------
+  function setup(){
+    clear();
+    var c=el("div","card");
+    c.appendChild(el("label","","اسم المرشح"));var n=el("input");n.type="text";n.placeholder="الاسم";n.setAttribute("aria-label","اسم المرشح");c.appendChild(n);
+    c.appendChild(el("label","","الوظيفة المتقدم لها"));
+    var p=el("select");["فني دعم فني","فني صيانة هاردوير","موظف Help Desk"].forEach(function(t){var o=el("option","",t);o.value=t;p.appendChild(o)});c.appendChild(p);
+    c.appendChild(el("label","","طول المقابلة"));
+    var l=el("select");[["12","مختصرة (12 سؤال)"],["24","كاملة (24 سؤال)"]].forEach(function(a){var o=el("option","",a[1]);o.value=a[0];l.appendChild(o)});l.value="24";c.appendChild(l);
+    c.appendChild(el("p","sub","الأسئلة نص نظرية ونص عملية من كل وحدات المنهج، وبدون عرض الصح أو الغلط أثناء الاختبار."));
+    var go=el("button","btn","ابدأ المقابلة");
+    go.addEventListener("click",function(){
+      if(!n.value.trim()){n.focus();n.style.borderColor="var(--bad)";return}
+      start(n.value.trim(),p.value,parseInt(l.value,10));
+    });
+    c.appendChild(go);root.appendChild(c);
+    var w=el("div","card");w.appendChild(el("h3","","تنبيه مهم"));
+    w.appendChild(el("p","sub","الأسئلة مخزنة داخل الصفحة نفسها، فالأنسب إجراء المقابلة على جهازك وتحت إشرافك. النتيجة مؤشر مساعد للتقييم، وليست بديلاً عن المقابلة الشخصية والتجربة العملية."));
+    root.appendChild(w);
+    history();
+  }
+
+  function history(){
+    var list=B.Store.get().interviews;
+    if(!list.length)return;
+    var c=el("div","card");c.appendChild(el("h2","","سجل المقابلات على هذا الجهاز"));
+    list.slice().reverse().forEach(function(r){
+      var row=el("div","row");row.style.margin="8px 0";
+      var t=el("div");t.appendChild(el("b","",r.name));t.appendChild(el("div","sub",r.pos+" · "+new Date(r.date).toLocaleDateString("ar-EG")+" · "+r.level+" ("+r.overall+"%)"));
+      var a=el("div");var v=el("button","btn alt","عرض"),d=el("button","btn alt","حذف");a.appendChild(v);a.appendChild(document.createTextNode(" "));a.appendChild(d);
+      v.addEventListener("click",function(){report(r,true)});
+      d.addEventListener("click",function(){if(d.dataset.s){B.Store.update(function(m){m.interviews=m.interviews.filter(function(x){return x.id!==r.id})});setup()}else{d.dataset.s=1;d.textContent="تأكيد الحذف"}});
+      row.appendChild(t);row.appendChild(a);c.appendChild(row);
+    });
+    root.appendChild(c);
+  }
+
+  // ---------- الاختبار ----------
+  function pick(per){
+    var out=[];
+    B.MODS.forEach(function(m){
+      var th=B.shuffle(B.qs(m.id).filter(function(q){return q[1]==="th"})).slice(0,per/2);
+      var pr=B.shuffle(B.qs(m.id).filter(function(q){return q[1]==="pr"})).slice(0,per/2);
+      out=out.concat(th,pr);
+    });
+    return B.shuffle(out);
+  }
+  function start(name,pos,total){
+    var per=total/B.MODS.length,Q=pick(per),i=0,ans=[],t0=Date.now();
+    clear();
+    var hd=el("div","meta");var pg=el("span"),tm=el("span");hd.appendChild(pg);hd.appendChild(tm);root.appendChild(hd);
+    var bar=el("div","bar");var fill=el("i");fill.style.width="0";bar.appendChild(fill);root.appendChild(bar);
+    var card=el("div","card");root.appendChild(card);
+    timer=setInterval(function(){tm.textContent="الوقت: "+fmt(Math.round((Date.now()-t0)/1000))},1000);tm.textContent="الوقت: 0:00";
+    function show(){
+      var q=Q[i],sel=-1;card.innerHTML="";
+      pg.textContent="السؤال "+(i+1)+" من "+Q.length;fill.style.width=(i/Q.length*100)+"%";
+      card.appendChild(el("h2","",(i+1)+". "+q[3]));
+      var order=B.shuffle(q[4].map(function(t,k){return {t:t,ok:k===0}}));
+      var w=el("div","opts");var nx=el("button","btn",i===Q.length-1?"إنهاء":"التالي");nx.disabled=true;nx.style.marginTop="12px";
+      order.forEach(function(o,k){var b=el("button","opt",o.t);b.addEventListener("click",function(){sel=k;[].forEach.call(w.children,function(x,j){x.classList.toggle("sel",j===k)});nx.disabled=false});w.appendChild(b)});
+      card.appendChild(w);card.appendChild(nx);
+      nx.addEventListener("click",function(){
+        ans.push({q:q,ok:order[sel].ok,you:order[sel].t});
+        if(i===Q.length-1){finish()}else{i++;show()}
+      });
+    }
+    function finish(){
+      var secs=Math.round((Date.now()-t0)/1000),E={th:0,pr:0,all:0},P={th:0,pr:0,all:0},M={};
+      B.MODS.forEach(function(m){M[m.id]={e:0,p:0}});
+      ans.forEach(function(a){var w=a.q[2],ty=a.q[1],m=a.q[0];P[ty]+=w;P.all+=w;M[m].p+=w;if(a.ok){E[ty]+=w;E.all+=w;M[m].e+=w}});
+      var pc=function(e,p){return p?Math.round(e/p*100):0};
+      var rec={id:Date.now(),name:name,pos:pos,date:new Date().toISOString(),secs:secs,n:Q.length,
+        overall:pc(E.all,P.all),th:pc(E.th,P.th),pr:pc(E.pr,P.pr),mods:{},
+        wrong:ans.filter(function(a){return !a.ok}).map(function(a){return {q:a.q[3],c:a.q[4][0],you:a.you,why:a.q[5],ty:a.q[1],m:a.q[0]}})};
+      rec.level=level(rec.overall);
+      B.MODS.forEach(function(m){rec.mods[m.id]=pc(M[m.id].e,M[m.id].p)});
+      B.Store.update(function(m){m.interviews.push(rec)});
+      report(rec,false);
+    }
+    show();
+  }
+
+  // ---------- التقرير ----------
+  function report(r,fromHistory){
+    clear();
+    var c=el("div","card");c.style.textAlign="center";
+    c.appendChild(el("h2","","تقرير تقييم: "+r.name));
+    c.appendChild(el("p","sub",r.pos+" · "+new Date(r.date).toLocaleDateString("ar-EG")+" · "+r.n+" سؤال · الوقت "+fmt(r.secs)));
+    var big=el("div","big",r.level);big.style.color=r.overall>=65?"var(--ok)":r.overall>=40?"var(--accent)":"var(--bad)";c.appendChild(big);
+    c.appendChild(el("p","sub","الدرجة الإجمالية (موزونة بصعوبة الأسئلة): "+r.overall+"%"));
+    c.appendChild(el("p","",LV[r.level]));
+    root.appendChild(c);
+
+    var c2=el("div","card");c2.appendChild(el("h2","","النظري مقابل العملي"));
+    [["الخبرة النظرية",r.th],["الخبرة العملية",r.pr]].forEach(function(x){c2.appendChild(mrow(x[0],x[1]))});
+    var gap=r.th-r.pr,txt=Math.abs(gap)<20?"التوازن بين النظري والعملي معقول.":gap>0?"النظري أقوى من العملي: يعرف المعلومة لكن محتاج تدريب ميداني على التشخيص وحل الأعطال.":"العملي أقوى من النظري: عنده خبرة ميدانية لكن ناقصه تأصيل لبعض المفاهيم.";
+    c2.appendChild(el("p","sub",txt));root.appendChild(c2);
+
+    var c3=el("div","card");c3.appendChild(el("h2","","النتيجة حسب المحور"));
+    B.MODS.forEach(function(m){c3.appendChild(mrow(m.title,r.mods[m.id]))});
+    var strong=B.MODS.filter(function(m){return r.mods[m.id]>=75}).map(function(m){return m.title}),weak=B.MODS.filter(function(m){return r.mods[m.id]<50}).map(function(m){return m.title});
+    if(strong.length)c3.appendChild(el("p","sub","نقاط القوة: "+strong.join("، ")));
+    if(weak.length)c3.appendChild(el("p","sub","محتاج تقوية في: "+weak.join("، ")));
+    root.appendChild(c3);
+
+    var d=el("details","card");d.appendChild(el("summary","","مراجعة الإجابات الخاطئة (للمُقيِّم) — "+r.wrong.length));
+    r.wrong.forEach(function(w){var it=el("div","rev");var x=el("div","it");x.appendChild(el("b","",w.q+(w.ty==="th"?" [نظري]":" [عملي]")));x.appendChild(el("div","sub","إجابة المرشح: "+w.you));x.appendChild(el("div","sub","الصح: "+w.c+" — "+w.why));it.appendChild(x);d.appendChild(it)});
+    if(!r.wrong.length)d.appendChild(el("p","sub","مفيش إجابات خاطئة."));
+    root.appendChild(d);
+
+    root.appendChild(el("p","sub","هذا التقييم مؤشر مساعد، ويُستكمل بالمقابلة الشخصية والتجربة العملية."));
+    var act=el("div","noprint");
+    var pb=el("button","btn","طباعة / حفظ PDF"),nb=el("button","btn alt",fromHistory?"رجوع للسجل":"مقابلة جديدة");
+    pb.addEventListener("click",function(){window.print()});nb.addEventListener("click",setup);
+    act.appendChild(pb);act.appendChild(document.createTextNode(" "));act.appendChild(nb);root.appendChild(act);
+    window.scrollTo(0,0);
+  }
+  function mrow(name,v){
+    var r=el("div","mrow");r.appendChild(el("span","nm",name));
+    var b=el("div","b");var i=el("i");i.style.width=v+"%";i.style.background=v>=65?"var(--ok)":v>=40?"var(--accent)":"var(--bad)";b.appendChild(i);r.appendChild(b);r.appendChild(el("span","v",v+"%"));return r;
+  }
+  setup();
+})();
+</script>
+</body>
+</html>

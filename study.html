@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5a4a">
+<title>مذاكرة الوحدة</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="m"></main>
+<script src="bank.js"></script>
+<script>
+(function(){
+  var B=window.BANK,id=(location.hash||"").slice(1),mod=B.mod(id),root=document.getElementById("m");
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  root.appendChild(Object.assign(el("a","back","← العودة للمنصة"),{href:"index.html#courses"}));
+  if(!mod){root.appendChild(el("div","card","الوحدة غير موجودة. ارجع للمنصة واختر وحدة من الكورس."));return}
+  root.appendChild(el("h1","","مذاكرة: "+mod.title));
+  root.appendChild(el("p","sub","اقرأ الوحدة بتركيز، وبعدها اضغط خلصت القراءة عشان يتفتح لك اختبار الوحدة. ولو حبيت تتدرب عملياً، جرّب التطبيق التفاعلي."));
+  mod.study.forEach(function(s){
+    var c=el("div","card");c.appendChild(el("h2","",s.h));
+    if(s.p)c.appendChild(el("p","",s.p));
+    if(s.l){var u=el("ul","study");s.l.forEach(function(t){u.appendChild(el("li","",t))});c.appendChild(u)}
+    root.appendChild(c);
+  });
+  var act=el("div","card");
+  var st=B.Store.get(),read=!!st.read[id];
+  var msg=el("p","sub",read?"قرأت الوحدة دي قبل كده. الاختبار مفتوح.":"لما تخلص القراءة اضغط الزر.");
+  var b1=el("button","btn",read?"قرأت الوحدة":"خلصت القراءة");
+  var go=Object.assign(el("a","btn"+(read?"":" hide"),"ابدأ اختبار الوحدة"),{href:"test.html#"+id});
+  var pr=Object.assign(el("a","btn alt","التطبيق التفاعلي (اختياري)"),{href:mod.lesson});
+  b1.addEventListener("click",function(){
+    B.Store.update(function(m){m.read[id]=true});
+    msg.textContent="تمام. الاختبار اتفتح.";go.classList.remove("hide");b1.classList.add("hide");
+  });
+  if(read)b1.classList.add("hide");
+  act.appendChild(msg);
+  var r=el("div","row");var l=el("div");l.appendChild(b1);l.appendChild(go);r.appendChild(l);r.appendChild(pr);act.appendChild(r);
+  root.appendChild(act);
+})();
+</script>
+</body>
+</html>

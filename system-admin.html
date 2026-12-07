@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5a4a">
+<title>درس تفاعلي: إدارة النظام</title>
+<style>
+:root{
+  --bg:#eef2ee; --panel:#ffffff; --ink:#18262b; --muted:#566a70; --line:#cfd9d4; --chip:#e8efe9;
+  --accent:#e0a21c; --ok:#1c8a4f; --bad:#c23b2e; --scr:#0f3a66; --scrink:#eaf3ff; --scrline:#5b86b5;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#10191c; --panel:#18262b; --ink:#e8efe9; --muted:#9db0b5; --line:#2b3d43; --chip:#22343a; --accent:#f2b134; --ok:#4cc783; --bad:#ff7a6b}
+}
+:root[data-theme="dark"]{--bg:#10191c; --panel:#18262b; --ink:#e8efe9; --muted:#9db0b5; --line:#2b3d43; --chip:#22343a; --accent:#f2b134; --ok:#4cc783; --bad:#ff7a6b}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","Noto Naskh Arabic",Arial,sans-serif;line-height:1.6}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.35rem;margin:0 0 2px}
+h2{font-size:1.05rem;margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 12px;font-size:.95rem}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .35s}
+.meta{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:12px}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{background:var(--accent);color:#1a1405;border:0;border-radius:10px;padding:9px 16px;font-weight:700}
+.hide{display:none}
+.scr{background:var(--scr);color:var(--scrink);border-radius:10px;padding:14px;margin-bottom:12px;direction:rtl;min-height:90px}
+.scr b{display:block;margin-bottom:6px}
+.scr table{width:100%;border-collapse:collapse;font-size:.85rem;direction:ltr;text-align:left}
+.scr th,.scr td{border:1px solid var(--scrline);padding:4px 8px}
+.scr .hl{background:rgba(255,255,255,.12)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.opts{display:grid;gap:8px}
+.opt{background:var(--chip);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:10px 12px;text-align:right}
+.opt.right{border-color:var(--ok);background:var(--panel)}
+.opt.wrong{border-color:var(--bad);background:var(--panel)}
+.opt:disabled{cursor:default}
+.fb{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);display:none}
+.fb.ok{border-color:var(--ok);display:block}.fb.bad{border-color:var(--bad);display:block}
+.end{display:none;background:var(--panel);border:2px solid var(--ok);border-radius:14px;padding:16px;text-align:center}
+.end.show{display:block}
+.stars{font-size:1.8rem;color:var(--accent);letter-spacing:4px}
+@media (prefers-reduced-motion: reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<p><a href="index.html" style="color:inherit">← العودة للمنصة</a></p>
+  <h1>الدرس 2 (كورس 2): إدارة النظام</h1>
+  <p class="sub">إنت فني الدعم في شركة. مستخدمين وصلاحيات وأعطال يومية. خد القرار الصح في كل موقف.</p>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="meta"><span id="prog"></span><span id="score">الأخطاء: 0</span></div>
+
+  <div id="game">
+    <div class="scr" id="scr"></div>
+    <div class="panel">
+      <h2 id="qt"></h2>
+      <div class="opts" id="opts"></div>
+      <div class="fb" id="fb" role="status" aria-live="polite"></div>
+      <div style="margin-top:12px"><button class="btn hide" id="next">التالي</button></div>
+    </div>
+  </div>
+
+  <div class="end" id="end">
+    <h2>خلصت الدرس بنجاح</h2>
+    <div class="stars" id="stars"></div>
+    <p id="endTxt"></p>
+    <button class="btn" id="again">ابدأ من الأول</button>
+  </div>
+</main>
+
+<script>
+(function(){
+  var S=[
+    {name:"مستخدم جديد",
+     scr:"<b>موظف جديد في الشركة</b>محتاج حساب على جهازه عشان يشتغل على الإيميل والملفات.",
+     q:"نوع الحساب المناسب؟",
+     o:["Standard (مستخدم عادي)","Administrator عشان ما يطلبش مساعدة","Guest بدون كلمة سر"],a:0,
+     why:"مبدأ أقل الصلاحيات: المستخدم العادي ما يقدرش يغيّر إعدادات النظام أو يثبّت برامج غريبة، وده بيقلل الأعطال والإصابة بالبرمجيات الخبيثة."},
+    {name:"طلب تثبيت برنامج",
+     scr:"<b>الموظف بيطلب</b>عايز يثبّت برنامج من النت، وظهرت رسالة تطلب كلمة سر المسؤول (UAC).",
+     q:"إيه التصرف الأنسب؟",
+     o:["أتأكد إن البرنامج مصرّح بيه ومن مصدر موثوق، وأثبّته أنا أو بموافقة المسؤول","أديله كلمة سر المسؤول ويثبّت اللي يحبه","أعطّل رسائل UAC خالص"],a:0,
+     why:"رسالة UAC حاجز أمان مقصود. كلمة سر المسؤول ما تتشاركش، والتثبيت بيتم بعد التأكد من المصدر وموافقة الجهة المسؤولة."},
+    {name:"الجهاز بطيء",
+     scr:"<b>شكوى</b>الجهاز بقى بطيء جداً من الصبح.",
+     q:"إيه أول خطوة تشخيص؟",
+     o:["أفتح Task Manager (Ctrl+Shift+Esc) وأشوف أنهي عملية بتستهلك أكتر CPU أو الرامات أو القرص","أقفل كل العمليات اللي في القائمة","أعمل فورمات"],a:0,
+     why:"الأول تشخّص، بعدين تتصرف. قفل عمليات النظام عشوائياً ممكن يوقّف الجهاز أو يضيّع شغل."},
+    {name:"برنامج متجمد",
+     scr:"<b>Task Manager</b>برنامج بيظهر عليه (Not Responding) والموظف عنده شغل غير محفوظ فيه.",
+     q:"التصرف الصح؟",
+     o:["أستنى شوية وأسيبه يرد، ولو فضل متجمد أنهيه بـ End task وأنبّه الموظف إن الشغل غير المحفوظ ممكن يضيع","أقفله فوراً من غير كلام","أعمل Restart مباشرة"],a:0,
+     why:"البرنامج ساعات بيكون بيعالج حاجة تقيلة. الصبر والتنبيه أول، وEnd task آخر حل عشان ما يضيعش شغل."},
+    {name:"برامج بدء التشغيل",
+     scr:"<b>Task Manager ← Startup</b>القائمة فيها برامج كتير بتفتح مع الويندوز: تحديث برنامج مراسلة، مشغّل موسيقى، مضاد فيروسات، تعريف الصوت.",
+     q:"إيه اللي تعطّله؟",
+     o:["البرامج غير الضرورية (زي مشغّل الموسيقى)، وأسيب مضاد الفيروسات والتعريفات","كل حاجة في القائمة","مضاد الفيروسات عشان يخف الجهاز"],a:0,
+     why:"تعطيل البرامج الثانوية بيسرّع الإقلاع. الحماية والتعريفات الأساسية لازم تفضل شغالة."},
+    {name:"كلمة سر منسية",
+     scr:"<b>الموظف نسي كلمة سر حسابه المحلي</b>الجهاز تابع للشركة، وإنت مسؤول الدعم المصرّح بيه.",
+     q:"إيه الإجراء السليم؟",
+     o:["أتأكد من هوية الموظف وصلاحيتي، وأعيد تعيين كلمة السر من حساب مسؤول مصرّح بيه مع التنبيه إن بعض البيانات المرتبطة بالحساب (زي كلمات سر محفوظة) ممكن تتأثر","أعمل فورمات للجهاز","أديه كلمة سر الأدمن"],a:0,
+     why:"التحقق من الهوية والتفويض أول خطوة في الدعم الفني. وإعادة التعيين الرسمية بتتم بدون مسح الجهاز ومع توضيح الأثر المحتمل."},
+    {name:"مساحة القرص ممتلئة",
+     scr:"<b>تنبيه</b>مساحة C: قربت تخلص، والجهاز بيتأخر.",
+     q:"إزاي تحرر مساحة بأمان؟",
+     o:["أستخدم أدوات التنظيف في إعدادات التخزين (الملفات المؤقتة وسلة المحذوفات)، وأراجع الملفات الكبيرة مع صاحبها قبل الحذف","أمسح مجلد Windows","أمسح أي ملف كبير ألاقيه"],a:0,
+     why:"الأدوات الرسمية بتمسح اللي مش خطر. مجلدات النظام وملفات الموظف ما تتمسحش من غير تأكد."}
+  ];
+  var i=0,errs=0,$=function(x){return document.getElementById(x)};
+  function show(){
+    var s=S[i];
+    $("scr").innerHTML=s.scr;
+    $("qt").textContent=s.name+": "+s.q;
+    $("prog").textContent="الخطوة "+(i+1)+" من "+S.length;
+    $("fill").style.width=(i/S.length*100)+"%";
+    $("fb").className="fb";$("next").classList.add("hide");
+    var w=$("opts");w.innerHTML="";
+    s.o.forEach(function(t,k){
+      var b=document.createElement("button");b.className="opt";b.textContent=t;
+      b.addEventListener("click",function(){
+        [].forEach.call(w.children,function(x,j){x.disabled=true;if(j===s.a)x.classList.add("right");else if(j===k)x.classList.add("wrong")});
+        var ok=k===s.a;if(!ok){errs++;$("score").textContent="الأخطاء: "+errs}
+        var fb=$("fb");fb.className="fb "+(ok?"ok":"bad");fb.textContent=(ok?"قرار صح. ":"مش دقيق. ")+s.why;
+        $("next").classList.remove("hide");$("next").textContent=(i===S.length-1)?"شوف النتيجة":"الخطوة التالية";
+      });
+      w.appendChild(b);
+    });
+  }
+  $("next").addEventListener("click",function(){
+    if(i===S.length-1){
+      $("fill").style.width="100%";$("game").classList.add("hide");
+      var s=errs===0?3:(errs<=2?2:1);
+      $("stars").textContent=new Array(s+1).join("★")+new Array(4-s).join("☆");
+      $("endTxt").textContent="أخطاؤك: "+errs+". القاعدة: أقل صلاحيات ممكنة، وشخّص قبل ما تتصرف، وما تمسحش حاجة من غير تأكد.";
+      $("end").classList.add("show");return;
+    }
+    i++;show();
+  });
+  $("again").addEventListener("click",function(){
+    i=0;errs=0;$("score").textContent="الأخطاء: 0";$("end").classList.remove("show");$("game").classList.remove("hide");show();
+  });
+  show();
+})();
+</script>
+<script>
+(function(){var ids={"motherboard.html":"l1","beep.html":"l2","build.html":"l3","peripherals.html":"l4","windows-install.html":"l5","system-admin.html":"l6"};
+var id=ids[location.pathname.split("/").pop()],e=document.querySelector(".end");
+if(!id||!e)return;
+new MutationObserver(function(){if(e.classList.contains("show")){try{var m=JSON.parse(localStorage.getItem("acad")||"{}");m.done=m.done||{};m.done[id]=true;localStorage.setItem("acad",JSON.stringify(m))}catch(x){}}}).observe(e,{attributes:true,attributeFilter:["class"]});})();
+</script>
+</body>
+</html>

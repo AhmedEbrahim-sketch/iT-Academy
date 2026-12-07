@@ -1,19 +1,11 @@
 // Service worker: يخزّن الملفات للعمل بدون إنترنت
 // غيّر رقم النسخة عند كل تحديث للمحتوى عشان الأجهزة تجيب الجديد
-const VERSION = "v2";
+const VERSION = "v4";
 const CACHE = "it-academy-" + VERSION;
 const FILES = [
-  "./",
-  "./index.html",
-  "./manifest.webmanifest",
-  "./icon-192.png",
-  "./icon-512.png",
-  "./icon-maskable-512.png",
-  "./motherboard.html",
-  "./beep.html",
-  "./build.html",
-  "./peripherals.html",
-  "./windows-install.html"
+  "./", "./index.html", "./app.css", "./bank.js", "./study.html", "./test.html", "./interview.html",
+  "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png",
+  "./motherboard.html", "./beep.html", "./build.html", "./peripherals.html", "./windows-install.html", "./system-admin.html"
 ];
 
 self.addEventListener("install", (e) => {
@@ -31,6 +23,6 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   e.respondWith(
-    caches.match(e.request).then((hit) => hit || fetch(e.request).catch(() => caches.match("./index.html")))
+    caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).catch(() => caches.match("./index.html")))
   );
 });

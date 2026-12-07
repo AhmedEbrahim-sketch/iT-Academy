@@ -194,5 +194,11 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   build();
 })();
 </script>
+<script>
+(function(){var ids={"motherboard.html":"l1","beep.html":"l2","build.html":"l3","peripherals.html":"l4","windows-install.html":"l5","system-admin.html":"l6"};
+var id=ids[location.pathname.split("/").pop()],e=document.querySelector(".end");
+if(!id||!e)return;
+new MutationObserver(function(){if(e.classList.contains("show")){try{var m=JSON.parse(localStorage.getItem("acad")||"{}");m.done=m.done||{};m.done[id]=true;localStorage.setItem("acad",JSON.stringify(m))}catch(x){}}}).observe(e,{attributes:true,attributeFilter:["class"]});})();
+</script>
 </body>
 </html>
