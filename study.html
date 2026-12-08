@@ -12,7 +12,7 @@
 <script src="bank.js"></script>
 <script>
 (function(){
-  var B=window.BANK,id=(location.hash||"").slice(1),mod=B.mod(id),root=document.getElementById("m");
+  var B=window.BANK;if(!B.Auth.require())return;var id=(location.hash||"").slice(1),mod=B.mod(id),root=document.getElementById("m");
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
   root.appendChild(Object.assign(el("a","back","← العودة للمنصة"),{href:"index.html#courses"}));
   if(!mod){root.appendChild(el("div","card","الوحدة غير موجودة. ارجع للمنصة واختر وحدة من الكورس."));return}

@@ -24,7 +24,7 @@
 <script src="bank.js"></script>
 <script>
 (function(){
-  var B=window.BANK,$=function(x){return document.getElementById(x)},id=(location.hash||"").slice(1),mod=B.mod(id);
+  var B=window.BANK;if(!B.Auth.require())return;var $=function(x){return document.getElementById(x)},id=(location.hash||"").slice(1),mod=B.mod(id);
   if(!mod){$("gate").classList.remove("hide");$("gate").textContent="الوحدة غير موجودة. ارجع للمنصة.";return}
   $("title").textContent="اختبار: "+mod.title;
   if(!B.Store.get().read[id]){

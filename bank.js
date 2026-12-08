@@ -44,6 +44,13 @@ var MODS=[
  {h:"التشخيص والسجلات",l:["Event Viewer بيسجّل الأحداث والأخطاء، ومنه تبدأ لمعرفة سبب الشاشة الزرقاء أو الأعطال المفاجئة.","لو ملفات النظام مشتبه تلفها، أمر sfc /scannow من موجه أوامر بصلاحيات مسؤول يفحصها ويصلحها.","لو عملية بتستهلك القرص باستمرار، حدد هي إيه (تحديث أو فهرسة أو برنامج مشبوه) قبل إنهائها."]},
  {h:"الصلاحيات على الملفات",p:"لو الموظف شايف المجلد المشترك ومش قادر يفتحه، فالغالب إن صلاحيات المجلد (Share أو NTFS) مش مدياه إذن الوصول. التعديل بيتم من الجهة المسؤولة عن الصلاحيات، مش بإعطاء صلاحيات كاملة للجميع."},
  {h:"كلمة السر ومساحة القرص",l:["نسيان كلمة السر: تحقق من الهوية والتفويض أولاً، وإعادة التعيين من حساب مسؤول مصرّح بيه، مع تنبيه إن بعض البيانات المرتبطة بالحساب (كلمات سر محفوظة) ممكن تتأثر.","مساحة القرص: استخدم أدوات التخزين الرسمية (الملفات المؤقتة وسلة المحذوفات)، وراجع الملفات الكبيرة مع صاحبها قبل الحذف، وما تلمسش مجلدات النظام."]}
+]},
+{id:"m7",title:"أساسيات الشبكات",lesson:"network-lesson.html",study:[
+ {h:"العناوين والأقنعة",l:["عنوان IP (النسخة 4) أربعة أرقام من 0 إلى 255، ويعرّف الجهاز على الشبكة.","قناع الشبكة (Subnet Mask) بيحدد جزء الشبكة من العنوان. مع القناع 255.255.255.0 (أو /24) الأجهزة اللي أول ثلاثة أرقام فيها متطابقة (مثل 192.168.1.x) تكون في نفس الشبكة وتتواصل مباشرة.","الأجهزة في شبكات مختلفة (مثل 192.168.1.x و192.168.2.x بنفس القناع) محتاجة راوتر عشان تتواصل.","النطاقات الخاصة الشائعة: 10.x.x.x و172.16 إلى 172.31 و192.168.x.x.","لو الجهاز ما حصلش على عنوان من DHCP ويظهر عنوان يبدأ بـ 169.254 فده عنوان تلقائي (APIPA) ومعناه إن الاتصال بخدمة DHCP فشل."]},
+ {h:"DHCP وDNS والبوابة",l:["DHCP: يوزّع عناوين IP وباقي الإعدادات (القناع والبوابة وخوادم DNS) تلقائياً.","DNS: يترجم أسماء المواقع (مثل google.com) إلى عناوين IP.","البوابة الافتراضية (Default Gateway): عنوان الراوتر اللي الجهاز بيبعت له أي حزمة موجهة خارج شبكته المحلية.","تعارض IP: جهازين بنفس العنوان في نفس الشبكة، والحل إن الكل ياخد من DHCP أو العناوين الثابتة تكون فريدة."]},
+ {h:"أجهزة الشبكة",l:["السويتش (Switch): يوصّل الأجهزة داخل نفس الشبكة المحلية.","الراوتر (Router): يوصّل بين شبكات مختلفة، مثل شبكتك المحلية والإنترنت، وغالباً بيعمل DHCP وNAT.","نقطة الوصول (Access Point): تقدم الواي فاي، وغالباً بتكون مدمجة في الراوتر.","الواي فاي 2.4GHz مداه أبعد لكن أبطأ وأكتر ازدحاماً، و5GHz أسرع لكن مداه أقل."]},
+ {h:"أدوات الفحص في Windows",l:["ipconfig /all: عرض إعدادات الشبكة (IP والقناع والبوابة وDNS).","ipconfig /release ثم /renew: طلب عنوان جديد من DHCP، وipconfig /flushdns: مسح ذاكرة DNS المؤقتة.","ping: اختبار الوصول إلى عنوان وقياس الزمن.","tracert: عرض المسار والقفزات (Hops) حتى الوجهة، وقد لا ترد بعض الأجهزة على ICMP فلا تعتبر النتيجة قاطعة.","nslookup: اختبار ترجمة DNS."]},
+ {h:"منهجية تشخيص مشكلة النت",l:["ابدأ من الأسفل: الكابل أو الواي فاي ولمبات الراوتر.","ipconfig: هل فيه IP صحيح (مش 169.254)؟","ping للبوابة: هل الجهاز يوصل للراوتر؟","ping لعنوان خارجي (مثل 8.8.8.8): هل فيه إنترنت؟","ping لاسم موقع: لو العنوان نجح والاسم فشل، فالمشكلة DNS.","اعزل: هل المشكلة في جهاز واحد أم كل الأجهزة؟ جهاز واحد غالباً مشكلة محلية، والكل غالباً الراوتر أو مزوّد الخدمة."]}
 ]}
 ];
 
@@ -101,17 +108,75 @@ var Q=[
 ["m6","pr",3,"شاشة زرقاء متكررة. من أين تبدأ لمعرفة السبب؟",["Event Viewer وكود الخطأ وآخر تغيير (تعريف أو تحديث)","أعمل فورمات فوراً","أغيّر الشاشة"],"السجلات وآخر تغيير هما أفضل بداية."],
 ["m6","pr",3,"أعطال غريبة في النظام ويُشتبه تلف ملفاته. أمر شائع للفحص والإصلاح:",["sfc /scannow من موجه أوامر بصلاحيات مسؤول","format c:","ipconfig /renew فقط"],"sfc يفحص ملفات النظام."],
 ["m6","pr",2,"موظف شايف مجلد مشترك لكن مش قادر يفتحه. أرجح سبب:",["صلاحيات المجلد لا تسمح له بالوصول","الراوتر بايظ","الرامات قليلة"],"المشكلة في الأذونات."],
-["m6","pr",3,"عملية بتستهلك القرص 100% باستمرار. قبل ما تنهيها:",["أحدد هي إيه (تحديث أو فهرسة أو برنامج مشبوه) من Task Manager أو Resource Monitor","أنهي أي عملية فوراً","أعمل Restart للراوتر"],"التشخيص أولاً لتجنب تعطيل شيء مهم."]
+["m6","pr",3,"عملية بتستهلك القرص 100% باستمرار. قبل ما تنهيها:",["أحدد هي إيه (تحديث أو فهرسة أو برنامج مشبوه) من Task Manager أو Resource Monitor","أنهي أي عملية فوراً","أعمل Restart للراوتر"],"التشخيص أولاً لتجنب تعطيل شيء مهم."],
+// ---------- m7 ----------
+["m7","th",2,"وظيفة DHCP في الشبكة:",["توزيع عناوين IP وباقي الإعدادات على الأجهزة تلقائياً","ترجمة أسماء المواقع إلى عناوين IP","تشفير الاتصال بالإنترنت"],"DHCP يوزّع الإعدادات تلقائياً، أما الترجمة فهي DNS."],
+["m7","th",3,"جهاز A عنوانه 192.168.1.10 وجهاز B عنوانه 192.168.2.10، وقناع الشبكة لكل منهما 255.255.255.0. العلاقة بينهما:",["في شبكتين مختلفتين ويحتاجان راوتر للتواصل","في نفس الشبكة ويتواصلان مباشرة","لا يمكن أن يتواصلا أبداً"],"الرقم الثالث مختلف مع قناع /24، فهما شبكتان مختلفتان."],
+["m7","th",2,"الفرق الأساسي بين السويتش والراوتر:",["السويتش يوصّل الأجهزة داخل نفس الشبكة، والراوتر يوصّل بين شبكات مختلفة","السويتش للواي فاي فقط والراوتر للكابلات فقط","هما جهاز واحد باسمين"],"الراوتر هو اللي بيربط الشبكة المحلية بالإنترنت."],
+["m7","th",3,"البوابة الافتراضية (Default Gateway) هي:",["عنوان الراوتر اللي الجهاز يبعت له الحزم الموجهة خارج شبكته المحلية","عنوان الموقع اللي بتفتحه","رقم سرعة الإنترنت"],"أي وجهة خارج الشبكة المحلية تمر عبر البوابة."],
+["m7","pr",2,"ipconfig يعرض عنواناً يبدأ بـ 169.254. المعنى والخطوة الأولى:",["الجهاز لم يحصل على عنوان من DHCP، فأفحص الكابل أو الواي فاي وتشغيل DHCP في الراوتر","الإنترنت سريع جداً","كارت الشبكة احترق بالتأكيد"],"169.254 عنوان تلقائي بيظهر عند فشل الوصول لـ DHCP."],
+["m7","pr",3,"ping 8.8.8.8 بيرد، لكن ping google.com بيقول إنه مش لاقي المضيف. أرجح مشكلة:",["DNS (إعدادات أو خدمة ترجمة الأسماء)","كارت الشبكة تالف","الكابل مقطوع"],"الاتصال بالعنوان نجح، فالمشكلة في ترجمة الأسماء."],
+["m7","pr",3,"جهاز واحد فقط: ping لعنوان الراوتر (الـ Gateway) بيفشل، وباقي الأجهزة تعمل بشكل طبيعي. أرجح مكان العطل:",["اتصال الجهاز نفسه بالشبكة (كابل أو واي فاي أو كارت الشبكة أو إعدادات IP)","مزوّد خدمة الإنترنت","موقع الويب الخارجي"],"باقي الأجهزة شغالة، فالعطل محلي في هذا الجهاز."],
+["m7","pr",2,"الواي فاي ضعيف في ركن معين من المكتب فقط. تصرف مناسب:",["تحسين توزيع الإشارة: تغيير مكان الراوتر أو إضافة Access Point أو تغيير القناة","تغيير نظام تشغيل كل الأجهزة","عمل فورمات للراوتر فوراً"],"المشكلة في تغطية الإشارة، والحل بتحسين التوزيع."]
 ];
 
 function shuffle(a){a=a.slice();for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1));var t=a[k];a[k]=a[j];a[j]=t}return a}
 function qs(mid){return Q.filter(function(x){return x[0]===mid})}
 function mod(id){return MODS.filter(function(m){return m.id===id})[0]}
+var Auth={
+  users:function(){try{return JSON.parse(localStorage.getItem("acad_users")||"{}")}catch(e){return {}}},
+  saveUsers:function(u){localStorage.setItem("acad_users",JSON.stringify(u))},
+  current:function(){try{return localStorage.getItem("acad_session")||""}catch(e){return ""}},
+  profile:function(){var u=Auth.users()[Auth.current()];return u?{username:Auth.current(),name:u.name,role:u.role}:null},
+  require:function(){var p=Auth.profile();if(!p){location.replace("login.html");return null}return p},
+  logout:function(){try{localStorage.removeItem("acad_session")}catch(e){}location.replace("login.html")},
+  ok:function(){return !!(window.crypto&&crypto.subtle)},
+  b64:function(buf){return btoa(String.fromCharCode.apply(null,new Uint8Array(buf)))},
+  unb64:function(t){return Uint8Array.from(atob(t),function(c){return c.charCodeAt(0)})},
+  hash:function(pw,salt){
+    return crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]).then(function(k){
+      return crypto.subtle.deriveBits({name:"PBKDF2",salt:salt,iterations:150000,hash:"SHA-256"},k,256)}).then(Auth.b64)
+  },
+  validUser:function(u){return /^[a-z0-9_.-]{3,20}$/.test(u)},
+  register:function(username,name,pw){
+    username=(username||"").trim().toLowerCase();name=(name||"").trim();
+    if(!Auth.validUser(username))return Promise.reject("اسم المستخدم لازم يكون 3 إلى 20 حرف إنجليزي أو أرقام (يسمح بـ . و _ و -).");
+    if(!name)return Promise.reject("اكتب اسمك الكامل.");
+    if((pw||"").length<6)return Promise.reject("كلمة السر لازم تكون 6 أحرف على الأقل.");
+    var us=Auth.users();if(us[username])return Promise.reject("اسم المستخدم ده موجود بالفعل.");
+    var salt=crypto.getRandomValues(new Uint8Array(16));
+    return Auth.hash(pw,salt).then(function(h){
+      var first=Object.keys(us).length===0;
+      us[username]={name:name,role:first?"manager":"student",salt:Auth.b64(salt),hash:h,created:new Date().toISOString()};
+      Auth.saveUsers(us);
+      if(first){try{var old=localStorage.getItem("acad");if(old&&!localStorage.getItem("acad:u:"+username))localStorage.setItem("acad:u:"+username,old)}catch(e){}}
+      localStorage.setItem("acad_session",username);return us[username].role;
+    });
+  },
+  login:function(username,pw){
+    username=(username||"").trim().toLowerCase();var u=Auth.users()[username];
+    if(!u)return Promise.resolve(false);
+    return Auth.hash(pw||"",Auth.unb64(u.salt)).then(function(h){
+      if(h!==u.hash)return false;localStorage.setItem("acad_session",username);return true});
+  },
+  setPassword:function(username,pw){
+    if((pw||"").length<6)return Promise.reject("كلمة السر لازم تكون 6 أحرف على الأقل.");
+    var us=Auth.users();if(!us[username])return Promise.reject("الحساب غير موجود.");
+    var salt=crypto.getRandomValues(new Uint8Array(16));
+    return Auth.hash(pw,salt).then(function(h){us[username].salt=Auth.b64(salt);us[username].hash=h;Auth.saveUsers(us)});
+  },
+  changePassword:function(oldp,newp){
+    var me=Auth.current();return Auth.login(me,oldp).then(function(ok){if(!ok)return Promise.reject("كلمة السر الحالية غير صحيحة.");return Auth.setPassword(me,newp)});
+  },
+  remove:function(username){var us=Auth.users();delete us[username];Auth.saveUsers(us);try{localStorage.removeItem("acad:u:"+username)}catch(e){}},
+  dataOf:function(username){var m={};try{m=JSON.parse(localStorage.getItem("acad:u:"+username)||"{}")}catch(e){}m.read=m.read||{};m.tests=m.tests||{};m.done=m.done||{};m.interviews=m.interviews||[];return m}
+};
 var Store={
-  get:function(){var m={};try{m=JSON.parse(localStorage.getItem("acad")||"{}")}catch(e){}
+  key:function(){return "acad:u:"+Auth.current()},
+  get:function(){var m={};try{m=JSON.parse(localStorage.getItem(Store.key())||"{}")}catch(e){}
     m.done=m.done||{};m.exams=m.exams||{};m.read=m.read||{};m.tests=m.tests||{};m.interviews=m.interviews||[];m.name=m.name||"";return m},
-  save:function(m){try{localStorage.setItem("acad",JSON.stringify(m))}catch(e){}},
+  save:function(m){try{localStorage.setItem(Store.key(),JSON.stringify(m))}catch(e){}},
   update:function(fn){var m=Store.get();fn(m);Store.save(m);return m}
 };
-window.BANK={MODS:MODS,Q:Q,shuffle:shuffle,qs:qs,mod:mod,Store:Store};
+window.BANK={MODS:MODS,Q:Q,shuffle:shuffle,qs:qs,mod:mod,Store:Store,Auth:Auth};
 })();

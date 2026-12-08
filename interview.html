@@ -18,6 +18,8 @@
 <script>
 (function(){
   var B=window.BANK,root=document.getElementById("v"),timer=null;
+  var P=B.Auth.require();if(!P)return;
+  if(P.role!=="manager"){root.textContent="وضع المقابلة متاح لحساب المدير فقط. سجّل الدخول بحساب مدير.";return}
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
   function clear(){root.innerHTML="";if(timer){clearInterval(timer);timer=null}}
   function fmt(s){var m=Math.floor(s/60),r=s%60;return m+":"+(r<10?"0":"")+r}
@@ -35,7 +37,7 @@
     c.appendChild(el("label","","الوظيفة المتقدم لها"));
     var p=el("select");["فني دعم فني","فني صيانة هاردوير","موظف Help Desk"].forEach(function(t){var o=el("option","",t);o.value=t;p.appendChild(o)});c.appendChild(p);
     c.appendChild(el("label","","طول المقابلة"));
-    var l=el("select");[["12","مختصرة (12 سؤال)"],["24","كاملة (24 سؤال)"]].forEach(function(a){var o=el("option","",a[1]);o.value=a[0];l.appendChild(o)});l.value="24";c.appendChild(l);
+    var l=el("select");[["2","مختصرة ("+(2*B.MODS.length)+" سؤال)"],["4","كاملة ("+(4*B.MODS.length)+" سؤال)"]].forEach(function(a){var o=el("option","",a[1]);o.value=a[0];l.appendChild(o)});l.value="4";c.appendChild(l);
     c.appendChild(el("p","sub","الأسئلة نص نظرية ونص عملية من كل وحدات المنهج، وبدون عرض الصح أو الغلط أثناء الاختبار."));
     var go=el("button","btn","ابدأ المقابلة");
     go.addEventListener("click",function(){
@@ -74,8 +76,8 @@
     });
     return B.shuffle(out);
   }
-  function start(name,pos,total){
-    var per=total/B.MODS.length,Q=pick(per),i=0,ans=[],t0=Date.now();
+  function start(name,pos,per){
+    var Q=pick(per),i=0,ans=[],t0=Date.now();
     clear();
     var hd=el("div","meta");var pg=el("span"),tm=el("span");hd.appendChild(pg);hd.appendChild(tm);root.appendChild(hd);
     var bar=el("div","bar");var fill=el("i");fill.style.width="0";bar.appendChild(fill);root.appendChild(bar);
