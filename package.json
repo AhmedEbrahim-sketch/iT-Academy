@@ -1,0 +1,10 @@
+{
+  "name": "it-academy",
+  "version": "1.0.0",
+  "description": "أكاديمية الدعم الفني: منصة تعلم وتقييم مع تسجيل دخول حقيقي (بدون مكتبات خارجية)",
+  "main": "server.js",
+  "scripts": { "start": "node --no-warnings server.js" },
+  "engines": { "node": ">=22.5" },
+  "license": "UNLICENSED",
+  "private": true
+}
