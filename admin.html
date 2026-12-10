@@ -11,46 +11,56 @@
 <main>
   <a class="back" href="index.html">← العودة للمنصة</a>
   <h1>إدارة الحسابات</h1>
-  <p class="sub">الحسابات والنتائج على هذا الجهاز فقط. متاحة لحساب المدير.</p>
+  <p class="sub" id="where"></p>
   <div id="v"></div>
 </main>
 <script src="bank.js"></script>
+<script src="content2.js"></script>
+<script src="content3.js"></script>
 <script>
 (function(){
   var B=window.BANK,A=B.Auth,root=document.getElementById("v");
   var P=A.require();if(!P)return;
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  document.getElementById("where").textContent=A.serverMode()?"الحسابات محفوظة على الخادم. متاحة لحساب المدير.":"الحسابات والنتائج على هذا الجهاز فقط. متاحة لحساب المدير.";
   if(P.role!=="manager"){root.appendChild(el("div","card","الصفحة دي متاحة لحساب المدير فقط."));return}
-  var ALLM=B.MODS.map(function(m){return m.id});
+  var ALLM=B.MODS.map(function(m){return m.id}),cache=[];
+  function fail(e){root.appendChild(el("div","card",String(e)))}
   function render(){
-    root.innerHTML="";
-    var us=A.users(),names=Object.keys(us);
-    var top=el("div","row");top.style.marginBottom="10px";
-    var ex=el("button","btn","تصدير النتائج (CSV)");ex.addEventListener("click",exportCsv);top.appendChild(el("span","sub",names.length+" حساب"));top.appendChild(ex);root.appendChild(top);
-    names.forEach(function(u){
-      var d=A.dataOf(u),passed=ALLM.filter(function(m){return d.tests[m]&&d.tests[m].passed}).length;
-      var c=el("div","card");var r=el("div","row");
-      var t=el("div");t.appendChild(el("b","",us[u].name));t.appendChild(el("span","tag"+(us[u].role==="manager"?" ok":""),us[u].role==="manager"?"مدير":"متدرب"));
-      t.appendChild(el("div","sub","@"+u+" · اختبارات ناجحة: "+passed+" من "+ALLM.length+" · وحدات مقروءة: "+Object.keys(d.read).length));
-      r.appendChild(t);
-      var a=el("div");
-      var rp=el("button","btn alt","إعادة تعيين كلمة السر");
-      rp.addEventListener("click",function(){
-        a.innerHTML="";var i=el("input");i.type="text";i.placeholder="كلمة سر جديدة (6+)";i.style.maxWidth="180px";i.setAttribute("dir","ltr");
-        var s=el("button","btn","حفظ");var m=el("div","sub");
-        s.addEventListener("click",function(){A.setPassword(u,i.value).then(function(){m.textContent="اتغيّرت. سلّمها للمستخدم وخليه يغيّرها بعد الدخول."},function(e){m.textContent=String(e)})});
-        a.appendChild(i);a.appendChild(document.createTextNode(" "));a.appendChild(s);a.appendChild(m);
+    A.admin.list().then(function(list){
+      cache=list;root.innerHTML="";
+      var top=el("div","row");top.style.marginBottom="10px";
+      var ex=el("button","btn","تصدير النتائج (CSV)");ex.addEventListener("click",exportCsv);top.appendChild(el("span","sub",list.length+" حساب"));top.appendChild(ex);root.appendChild(top);
+      list.forEach(function(us){
+        var u=us.username,d=us.data,passed=ALLM.filter(function(m){return d.tests[m]&&d.tests[m].passed}).length;
+        var c=el("div","card"),r=el("div","row"),t=el("div");
+        t.appendChild(el("b","",us.name));t.appendChild(el("span","tag"+(us.role==="manager"?" ok":""),us.role==="manager"?"مدير":"متدرب"));
+        t.appendChild(el("div","sub","@"+u+" · اختبارات ناجحة: "+passed+" من "+ALLM.length+" · وحدات مقروءة: "+Object.keys(d.read).length));
+        r.appendChild(t);
+        var a=el("div"),rp=el("button","btn alt","إعادة تعيين كلمة السر");
+        rp.addEventListener("click",function(){
+          a.innerHTML="";var i=el("input");i.type="text";i.placeholder="كلمة سر جديدة (6+)";i.style.maxWidth="180px";i.setAttribute("dir","ltr");
+          var s=el("button","btn","حفظ"),m=el("div","sub");
+          s.addEventListener("click",function(){A.setPassword(u,i.value).then(function(){m.textContent="اتغيّرت. سلّمها للمستخدم وخليه يغيّرها بعد الدخول."},function(e){m.textContent=String(e)})});
+          a.appendChild(i);a.appendChild(document.createTextNode(" "));a.appendChild(s);a.appendChild(m);
+        });
+        a.appendChild(rp);
+        if(u!==P.username){
+          a.appendChild(document.createTextNode(" "));
+          var rb=el("button","btn alt",us.role==="manager"?"تحويل لمتدرب":"ترقية لمدير");
+          rb.addEventListener("click",function(){A.admin.setRole(u,us.role==="manager"?"student":"manager").then(render,fail)});a.appendChild(rb);
+          a.appendChild(document.createTextNode(" "));
+          var dl=el("button","btn alt","حذف");
+          dl.addEventListener("click",function(){if(dl.dataset.s){A.admin.remove(u).then(render,fail)}else{dl.dataset.s=1;dl.textContent="تأكيد الحذف"}});a.appendChild(dl);
+        }
+        r.appendChild(a);c.appendChild(r);root.appendChild(c);
       });
-      a.appendChild(rp);
-      if(u!==P.username){a.appendChild(document.createTextNode(" "));var dl=el("button","btn alt","حذف");
-        dl.addEventListener("click",function(){if(dl.dataset.s){A.remove(u);render()}else{dl.dataset.s=1;dl.textContent="تأكيد الحذف"}});a.appendChild(dl)}
-      r.appendChild(a);c.appendChild(r);root.appendChild(c);
-    });
+    },fail);
   }
   function exportCsv(){
-    var us=A.users(),rows=[["username","name","role"].concat(ALLM.map(function(m){return m+"_best%"})).concat(["passed_count"])];
-    Object.keys(us).forEach(function(u){var d=A.dataOf(u);
-      rows.push([u,us[u].name,us[u].role].concat(ALLM.map(function(m){return d.tests[m]?d.tests[m].best:""})).concat([ALLM.filter(function(m){return d.tests[m]&&d.tests[m].passed}).length]))});
+    var rows=[["username","name","role"].concat(ALLM.map(function(m){return m+"_best%"})).concat(["passed_count"])];
+    cache.forEach(function(us){var d=us.data;
+      rows.push([us.username,us.name,us.role].concat(ALLM.map(function(m){return d.tests[m]?d.tests[m].best:""})).concat([ALLM.filter(function(m){return d.tests[m]&&d.tests[m].passed}).length]))});
     var csv="\ufeff"+rows.map(function(r){return r.map(function(x){return '"'+String(x).replace(/"/g,'""')+'"'}).join(",")}).join("\n");
     var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="results.csv";document.body.appendChild(a);a.click();a.remove();
   }

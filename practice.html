@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5a4a">
+<title>تطبيق عملي</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main>
+  <a class="back" href="index.html#courses">← العودة للمنصة</a>
+  <h1 id="title">تطبيق عملي</h1>
+  <p class="sub">مواقف حقيقية من الشغل. خد القرار الصح في كل موقف.</p>
+  <div id="game">
+    <div class="bar"><i id="fill" style="width:0"></i></div>
+    <div class="meta"><span id="prog"></span><span id="err">الأخطاء: 0</span></div>
+    <div class="scr" id="scr"></div>
+    <div class="card"><h2 id="qt"></h2><div class="opts" id="opts"></div>
+      <div class="fb" id="fb" role="status" aria-live="polite"></div>
+      <div style="margin-top:12px"><button class="btn hide" id="next">التالي</button></div></div>
+  </div>
+  <div class="card hide" id="end" style="text-align:center">
+    <h2>خلصت التطبيق</h2><div class="stars" id="stars"></div><p id="endTxt"></p>
+    <p><a class="btn" id="toStudy" href="#">اذهب لمذاكرة الوحدة</a> <button class="btn alt" id="again">أعد التطبيق</button></p>
+  </div>
+</main>
+<script src="bank.js"></script>
+<script src="content2.js"></script>
+<script src="content3.js"></script>
+<script>
+(function(){
+  var B=window.BANK;if(!B.Auth.require())return;
+  var $=function(x){return document.getElementById(x)},id=(location.hash||"").slice(1),mod=B.mod(id),S=B.SCEN[id];
+  if(!mod||!S){$("game").classList.add("hide");$("title").textContent="التطبيق غير موجود";return}
+  $("title").textContent="تطبيق عملي: "+mod.title;$("toStudy").href="study.html#"+id;
+  var i=0,errs=0;
+  function show(){
+    var s=S[i];$("scr").innerHTML="<b>"+s[0]+"</b>"+s[1];$("qt").textContent=s[2];
+    $("prog").textContent="الموقف "+(i+1)+" من "+S.length;$("fill").style.width=(i/S.length*100)+"%";
+    $("fb").className="fb";$("next").classList.add("hide");
+    var o=B.shuffle(s[3].map(function(t,k){return {t:t,ok:k===0}})),w=$("opts");w.innerHTML="";
+    o.forEach(function(x,k){
+      var b=document.createElement("button");b.className="opt";b.textContent=x.t;
+      b.addEventListener("click",function(){
+        [].forEach.call(w.children,function(e,j){e.disabled=true;if(o[j].ok)e.classList.add("right");else if(j===k)e.classList.add("wrong")});
+        if(!x.ok){errs++;$("err").textContent="الأخطاء: "+errs}
+        var fb=$("fb");fb.className="fb "+(x.ok?"ok":"bad");fb.textContent=(x.ok?"قرار صح. ":"مش دقيق. ")+s[4];
+        $("next").classList.remove("hide");$("next").textContent=i===S.length-1?"شوف النتيجة":"الموقف التالي";
+      });
+      w.appendChild(b);
+    });
+  }
+  $("next").addEventListener("click",function(){
+    if(i===S.length-1){
+      $("fill").style.width="100%";$("game").classList.add("hide");
+      var st=errs===0?3:(errs<=2?2:1);
+      $("stars").textContent=new Array(st+1).join("★")+new Array(4-st).join("☆");
+      $("endTxt").textContent="أخطاؤك: "+errs+". راجع المذاكرة ثم ادخل اختبار الوحدة.";
+      $("end").classList.remove("hide");
+      B.Store.update(function(m){m.done["p_"+id]=true});
+      return;
+    }
+    i++;show();
+  });
+  $("again").addEventListener("click",function(){i=0;errs=0;$("err").textContent="الأخطاء: 0";$("end").classList.add("hide");$("game").classList.remove("hide");show()});
+  show();
+})();
+</script>
+</body>
+</html>

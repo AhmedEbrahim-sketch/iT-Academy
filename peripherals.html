@@ -199,13 +199,13 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   drawBack();drawTray();
 })();
 </script>
+<script src="bank.js"></script>
 <script>
-(function(){var u="";try{u=localStorage.getItem("acad_session")||""}catch(x){}
-if(!u){location.replace("login.html");return}
+(function(){var A=window.BANK&&window.BANK.Auth;if(!A||!A.require())return;
 var ids={"motherboard.html":"l1","beep.html":"l2","build.html":"l3","peripherals.html":"l4","windows-install.html":"l5","system-admin.html":"l6","network-lesson.html":"l7"};
-var id=ids[location.pathname.split("/").pop()],e=document.querySelector(".end"),k="acad:u:"+u;
+var id=ids[location.pathname.split("/").pop()],e=document.querySelector(".end");
 if(!id||!e)return;
-new MutationObserver(function(){if(e.classList.contains("show")){try{var m=JSON.parse(localStorage.getItem(k)||"{}");m.done=m.done||{};m.done[id]=true;localStorage.setItem(k,JSON.stringify(m))}catch(x){}}}).observe(e,{attributes:true,attributeFilter:["class"]});})();
+new MutationObserver(function(){if(e.classList.contains("show")){window.BANK.Store.update(function(m){m.done[id]=true})}}).observe(e,{attributes:true,attributeFilter:["class"]});})();
 </script>
 </body>
 </html>

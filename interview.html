@@ -15,6 +15,8 @@
   <div id="v"></div>
 </main>
 <script src="bank.js"></script>
+<script src="content2.js"></script>
+<script src="content3.js"></script>
 <script>
 (function(){
   var B=window.BANK,root=document.getElementById("v"),timer=null;
@@ -36,13 +38,21 @@
     c.appendChild(el("label","","اسم المرشح"));var n=el("input");n.type="text";n.placeholder="الاسم";n.setAttribute("aria-label","اسم المرشح");c.appendChild(n);
     c.appendChild(el("label","","الوظيفة المتقدم لها"));
     var p=el("select");["فني دعم فني","فني صيانة هاردوير","موظف Help Desk"].forEach(function(t){var o=el("option","",t);o.value=t;p.appendChild(o)});c.appendChild(p);
-    c.appendChild(el("label","","طول المقابلة"));
-    var l=el("select");[["2","مختصرة ("+(2*B.MODS.length)+" سؤال)"],["4","كاملة ("+(4*B.MODS.length)+" سؤال)"]].forEach(function(a){var o=el("option","",a[1]);o.value=a[0];l.appendChild(o)});l.value="4";c.appendChild(l);
-    c.appendChild(el("p","sub","الأسئلة نص نظرية ونص عملية من كل وحدات المنهج، وبدون عرض الصح أو الغلط أثناء الاختبار."));
+    c.appendChild(el("label","","المحاور المطلوب تقييمها"));
+    var TRK=[["hw","الهاردوير"],["os","أنظمة التشغيل والأوامر"],["net","الشبكات"],["srv","السيرفرات"],["fund","التأسيس وأساسيات الكمبيوتر (ICDL)"]],ck={};
+    var tw=el("div");TRK.forEach(function(t){var lb=el("label");lb.style.cssText="display:inline-flex;gap:6px;align-items:center;margin:4px 14px 4px 0;font-weight:400";var i=el("input");i.type="checkbox";i.checked=(t[0]!=="fund");ck[t[0]]=i;lb.appendChild(i);lb.appendChild(document.createTextNode(t[1]));tw.appendChild(lb);i.addEventListener("change",upd)});c.appendChild(tw);
+    c.appendChild(el("label","","عدد الأسئلة لكل وحدة"));
+    var l=el("select");[["2","سؤالان (نظري وعملي)"],["4","أربعة أسئلة"]].forEach(function(a){var o=el("option","",a[1]);o.value=a[0];l.appendChild(o)});l.value="2";c.appendChild(l);
+    var tot=el("p","sub");c.appendChild(tot);
+    function sel(){return B.MODS.filter(function(m){return ck[m.track]&&ck[m.track].checked})}
+    function upd(){var k=sel().length*parseInt(l.value,10);tot.textContent="إجمالي الأسئلة: "+k+" (حوالي "+Math.max(1,Math.round(k*0.75))+" دقيقة)"}
+    l.addEventListener("change",upd);upd();
+    c.appendChild(el("p","sub","الأسئلة نص نظرية ونص عملية من الوحدات اللي تختارها، وبدون عرض الصح أو الغلط أثناء الاختبار."));
     var go=el("button","btn","ابدأ المقابلة");
     go.addEventListener("click",function(){
       if(!n.value.trim()){n.focus();n.style.borderColor="var(--bad)";return}
-      start(n.value.trim(),p.value,parseInt(l.value,10));
+      var ms=sel();if(!ms.length){tot.textContent="اختار محور واحد على الأقل.";return}
+      start(n.value.trim(),p.value,parseInt(l.value,10),ms);
     });
     c.appendChild(go);root.appendChild(c);
     var w=el("div","card");w.appendChild(el("h3","","تنبيه مهم"));
@@ -67,17 +77,17 @@
   }
 
   // ---------- الاختبار ----------
-  function pick(per){
+  function pick(per,mods){
     var out=[];
-    B.MODS.forEach(function(m){
+    mods.forEach(function(m){
       var th=B.shuffle(B.qs(m.id).filter(function(q){return q[1]==="th"})).slice(0,per/2);
       var pr=B.shuffle(B.qs(m.id).filter(function(q){return q[1]==="pr"})).slice(0,per/2);
       out=out.concat(th,pr);
     });
     return B.shuffle(out);
   }
-  function start(name,pos,per){
-    var Q=pick(per),i=0,ans=[],t0=Date.now();
+  function start(name,pos,per,mods){
+    var Q=pick(per,mods),i=0,ans=[],t0=Date.now();
     clear();
     var hd=el("div","meta");var pg=el("span"),tm=el("span");hd.appendChild(pg);hd.appendChild(tm);root.appendChild(hd);
     var bar=el("div","bar");var fill=el("i");fill.style.width="0";bar.appendChild(fill);root.appendChild(bar);
@@ -98,14 +108,14 @@
     }
     function finish(){
       var secs=Math.round((Date.now()-t0)/1000),E={th:0,pr:0,all:0},P={th:0,pr:0,all:0},M={};
-      B.MODS.forEach(function(m){M[m.id]={e:0,p:0}});
+      mods.forEach(function(m){M[m.id]={e:0,p:0}});
       ans.forEach(function(a){var w=a.q[2],ty=a.q[1],m=a.q[0];P[ty]+=w;P.all+=w;M[m].p+=w;if(a.ok){E[ty]+=w;E.all+=w;M[m].e+=w}});
       var pc=function(e,p){return p?Math.round(e/p*100):0};
       var rec={id:Date.now(),name:name,pos:pos,date:new Date().toISOString(),secs:secs,n:Q.length,
         overall:pc(E.all,P.all),th:pc(E.th,P.th),pr:pc(E.pr,P.pr),mods:{},
         wrong:ans.filter(function(a){return !a.ok}).map(function(a){return {q:a.q[3],c:a.q[4][0],you:a.you,why:a.q[5],ty:a.q[1],m:a.q[0]}})};
       rec.level=level(rec.overall);
-      B.MODS.forEach(function(m){rec.mods[m.id]=pc(M[m.id].e,M[m.id].p)});
+      mods.forEach(function(m){rec.mods[m.id]=pc(M[m.id].e,M[m.id].p)});
       B.Store.update(function(m){m.interviews.push(rec)});
       report(rec,false);
     }
@@ -128,9 +138,10 @@
     var gap=r.th-r.pr,txt=Math.abs(gap)<20?"التوازن بين النظري والعملي معقول.":gap>0?"النظري أقوى من العملي: يعرف المعلومة لكن محتاج تدريب ميداني على التشخيص وحل الأعطال.":"العملي أقوى من النظري: عنده خبرة ميدانية لكن ناقصه تأصيل لبعض المفاهيم.";
     c2.appendChild(el("p","sub",txt));root.appendChild(c2);
 
+    var RM=B.MODS.filter(function(m){return r.mods&&r.mods[m.id]!=null});
     var c3=el("div","card");c3.appendChild(el("h2","","النتيجة حسب المحور"));
-    B.MODS.forEach(function(m){c3.appendChild(mrow(m.title,r.mods[m.id]))});
-    var strong=B.MODS.filter(function(m){return r.mods[m.id]>=75}).map(function(m){return m.title}),weak=B.MODS.filter(function(m){return r.mods[m.id]<50}).map(function(m){return m.title});
+    RM.forEach(function(m){c3.appendChild(mrow(m.title,r.mods[m.id]))});
+    var strong=RM.filter(function(m){return r.mods[m.id]>=75}).map(function(m){return m.title}),weak=RM.filter(function(m){return r.mods[m.id]<50}).map(function(m){return m.title});
     if(strong.length)c3.appendChild(el("p","sub","نقاط القوة: "+strong.join("، ")));
     if(weak.length)c3.appendChild(el("p","sub","محتاج تقوية في: "+weak.join("، ")));
     root.appendChild(c3);

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="الدعم الفني">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
 <title>أكاديمية الدعم الفني</title>
 <link rel="stylesheet" href="app.css">
 <style>
@@ -39,7 +39,7 @@ nav a.on{color:var(--brand);font-weight:700}
 </style>
 </head>
 <body>
-<header><div class="row"><div><h1>أكاديمية الدعم الفني</h1><p>تعلّم IT Support وحل الأعطال (اسم تجريبي)</p></div><div id="ub" style="font-size:.85rem"></div></div></header>
+<header><div class="row"><div style="display:flex;gap:10px;align-items:center"><img src="logo.svg" alt="" width="44" height="44" style="border-radius:50%"><div><h1>أكاديمية الدعم الفني</h1><p>تعلّم IT Support وحل الأعطال (اسم تجريبي)</p></div></div><div id="ub" style="font-size:.85rem"></div></div></header>
 <main id="view"></main>
 <nav aria-label="التنقل">
   <a href="#home" data-r="home"><span class="ic">🏠</span>الرئيسية</a>
@@ -48,23 +48,26 @@ nav a.on{color:var(--brand);font-weight:700}
   <a href="interview.html" id="navint" class="hide"><span class="ic">🧑‍💼</span>المقابلة</a>
 </nav>
 <script src="bank.js"></script>
+<script src="content2.js"></script>
+<script src="content3.js"></script>
 <script>
 (function(){
   var B=window.BANK,S=B.Store,P=B.Auth.require();if(!P)return;var mem=S.get();
-  var LV={1:"المستوى 1: الأساسيات",2:"المستوى 2: التعامل مع الأعطال",3:"المستوى 3: الاحتراف"};
+  var LV={0:"المستوى 0: التأسيس (لمن لا يعرف الكمبيوتر)",1:"المستوى 1: الأساسيات",2:"المستوى 2: التعامل مع الأعطال",3:"المستوى 3: الاحتراف"};
   var COURSES=[
+    {id:"c0",lv:0,t:"الكمبيوتر من الصفر وخريطة الشهادات",mods:["f1","f2"]},
     {id:"c1",lv:1,t:"أساسيات الكمبيوتر والهاردوير",mods:["m1","m2","m3","m4"]},
-    {id:"c2",lv:1,t:"أنظمة التشغيل",mods:["m5","m6"],more:["أساسيات Linux","التعريفات والـ BIOS"]},
+    {id:"c2",lv:1,t:"أنظمة التشغيل والأوامر",mods:["m5","m6","m8","m9","m10","m11","m12"]},
     {id:"c3",lv:1,t:"أساسيات الشبكات",mods:["m7"],more:["المزيد من دروس الشبكات قريباً"]},
     {id:"c4",lv:2,t:"منهجية التشخيص وحل المشاكل",units:["خطوات التشخيص","السؤال الصح للمستخدم","Event Viewer والـ Logs","التوثيق"]},
     {id:"c5",lv:2,t:"أعطال الهاردوير",units:["الجهاز مش بيشتغل","الهارد والرامات","الباور والشاشة","أعطال اللابتوب"]},
     {id:"c6",lv:2,t:"أعطال النظام والشبكات",units:["البطء والشاشة الزرقاء","التعريفات والتحديثات","انقطاع النت","استعادة البيانات"]},
     {id:"c7",lv:3,t:"Help Desk وخدمة العملاء التقنية",units:["أنظمة التذاكر","التواصل مع العميل","الدعم عن بعد","SLA وقياس الأداء"]},
-    {id:"c8",lv:3,t:"إدارة بيئة الشركات",units:["Active Directory","Microsoft 365","أساسيات Cloud","أساسيات الأمن"]},
+    {id:"c8",lv:3,t:"إدارة بيئة الشركات والسيرفرات",mods:["m13"],more:["البريد وسيرفر الميل (قريباً)","Microsoft 365 والأمن (قريباً)"]},
     {id:"c9",lv:3,t:"الشهادات والتوظيف",units:["مراجعة CompTIA","اختبارات تجريبية","CV وPortfolio","مشروع التخرج"]}
   ];
   var LESSON_OF={m1:"l1",m2:"l2",m3:"l3",m4:"l4",m5:"l5",m6:"l6",m7:"l7"};
-  var ALLM=["m1","m2","m3","m4","m5","m6","m7"];
+  var ALLM=B.MODS.map(function(m){return m.id});
   var $v=document.getElementById("view");
   (function(){var ub=document.getElementById("ub");
     var wl=document.createElement("div");wl.textContent="👤 "+P.name+(P.role==="manager"?" (مدير)":"");ub.appendChild(wl);
@@ -90,7 +93,7 @@ nav a.on{color:var(--brand);font-weight:700}
 
   function courses(){
     var h="";
-    [1,2,3].forEach(function(l){
+    [0,1,2,3].forEach(function(l){
       h+='<div class="lv">'+LV[l]+'</div>';
       COURSES.filter(function(c){return c.lv===l}).forEach(function(c){
         var live=!!c.mods;
@@ -110,7 +113,7 @@ nav a.on{color:var(--brand);font-weight:700}
     if(c.mods){
       h+='<div class="bar"><i style="width:'+cPct(c)+'%"></i></div><p class="sub">'+cDone(c)+' من '+c.mods.length+' وحدات</p></div><div class="card"><h3>الوحدات</h3>';
       c.mods.forEach(function(mid,i){
-        var m=B.mod(mid),rd=!!mem.read[mid],tr=mem.tests[mid],pr=!!mem.done[LESSON_OF[mid]];
+        var m=B.mod(mid),rd=!!mem.read[mid],tr=mem.tests[mid],pr=!!(mem.done[LESSON_OF[mid]]||mem.done["p_"+mid]);
         h+='<div class="mod"><b>'+(i+1)+'. '+esc(m.title)+'</b> '+(rd?'<span class="tag ok">قرأت</span>':'')+(pr?'<span class="tag ok">تطبيق</span>':'')+(tr?'<span class="tag '+(tr.passed?'ok':'bad')+'">اختبار '+tr.best+'%</span>':'')+
           '<div class="acts"><a class="btn" href="study.html#'+mid+'">'+(rd?'راجع':'اقرأ')+'</a>'+
           '<a class="btn alt" href="'+m.lesson+'">تطبيق تفاعلي</a>'+
@@ -126,7 +129,7 @@ nav a.on{color:var(--brand);font-weight:700}
 
   function progress(){
     var c1=COURSES[0],c2=COURSES[1],any=ALLM.some(function(m){return mem.read[m]}),anyT=ALLM.some(tp),full1=cPct(c1)===100,full2=cPct(c2)===100;
-    var Bd=[{ic:"📖",t:"أول وحدة مقروءة",on:any},{ic:"✅",t:"أول اختبار ناجح",on:anyT},{ic:"🛠️",t:"فني هاردوير (كورس 1 كامل)",on:full1},{ic:"🪟",t:"أنظمة التشغيل (كورس 2 المتاح)",on:full2},{ic:"🌐",t:"فني شبكات (وحدة الشبكات)",on:tp("m7")},{ic:"🎓",t:"محترف دعم فني (قريباً)",on:false}];
+    var Bd=[{ic:"📖",t:"أول وحدة مقروءة",on:any},{ic:"✅",t:"أول اختبار ناجح",on:anyT},{ic:"🛠️",t:"فني هاردوير (كورس 1 كامل)",on:full1},{ic:"🪟",t:"أنظمة التشغيل (كورس 2 المتاح)",on:full2},{ic:"🌐",t:"فني شبكات (وحدة الشبكات)",on:tp("m7")},{ic:"🖥️",t:"مدير سيرفرات مبتدئ (Windows Server)",on:tp("m13")},{ic:"🧭",t:"خلصت وحدات التأسيس",on:tp("f1")&&tp("f2")},{ic:"🎓",t:"محترف دعم فني (قريباً)",on:false}];
     var h='<div class="card"><h2>إنجازاتي</h2><div class="badges">';
     Bd.forEach(function(b){h+='<div class="badge'+(b.on?' on':'')+'"><div class="ic">'+b.ic+'</div><div>'+b.t+'</div></div>'});
     h+='</div></div><div class="card"><h3>نتائج الوحدات</h3>';
@@ -143,7 +146,7 @@ nav a.on{color:var(--brand);font-weight:700}
   function render(){
     mem=S.get();
     var r=(location.hash||"#home").slice(1),html;
-    if(r==="courses")html=courses();else if(r==="progress")html=progress();else if(/^c[1-9]$/.test(r))html=course(r);else{html=home();r="home"}
+    if(r==="courses")html=courses();else if(r==="progress")html=progress();else if(/^c\d{1,2}$/.test(r))html=course(r);else{html=home();r="home"}
     $v.innerHTML=html;
     var tab=(r==="home"||r==="courses"||r==="progress")?r:"courses";
     [].forEach.call(document.querySelectorAll("nav a[data-r]"),function(a){a.classList.toggle("on",a.dataset.r===tab)});
@@ -158,6 +161,7 @@ nav a.on{color:var(--brand);font-weight:700}
   window.addEventListener("pageshow",render);
   document.addEventListener("visibilitychange",function(){if(!document.hidden)render()});
   render();
+  B.Store.pull().then(function(ok){if(ok)render()});
 })();
 </script>
 <script>
