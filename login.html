@@ -27,6 +27,7 @@
     </form>
   </div>
   <div class="card"><h3>معلومة</h3><p class="sub" style="margin:0" id="info"></p></div>
+  <p class="sub" id="ver" style="text-align:center"></p>
 </main>
 <script src="bank.js"></script>
 <script>
@@ -40,6 +41,7 @@
     $("tl").className="btn"+(reg?" alt":"");$("tr").className="btn"+(reg?"":" alt");
     $("pw").setAttribute("autocomplete",reg?"new-password":"current-password");$("msg").textContent="";
   }
+  document.getElementById("ver").textContent="الإصدار "+B.VERSION;
   A.detect().then(function(c){
     cfg=c;
     if(A.profile()){location.replace("index.html");return}

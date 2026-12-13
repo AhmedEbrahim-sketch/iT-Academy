@@ -256,5 +256,10 @@ var Store={
   }
 };
 window.addEventListener("pagehide",function(){if(pushT){clearTimeout(pushT);pushT=null;Store.push()}});
-window.BANK={MODS:MODS,Q:Q,shuffle:shuffle,qs:qs,mod:mod,Store:Store,Auth:Auth,merge:merge,SCEN:{}};
+window.BANK={MODS:MODS,Q:Q,shuffle:shuffle,qs:qs,mod:mod,Store:Store,Auth:Auth,merge:merge,SCEN:{},TICKETS:[],
+  VERSION:"9.1",
+  CHANGELOG:[
+    {v:"9.1",items:["وحدة البريد الإلكتروني وسيرفر الميل","وحدة السوفتوير والبرامج وأعطالها","محاكاة التذاكر الفنية (طابور من 6 تذاكر)"]},
+    {v:"9",items:["وحدات التأسيس: الكمبيوتر من الصفر وخريطة ICDL وA+","صورة الأكاديمية والاسم","دعم الدخول الحقيقي بخادم (اختياري)"]}
+  ]};
 })();

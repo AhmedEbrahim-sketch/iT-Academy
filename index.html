@@ -50,6 +50,7 @@ nav a.on{color:var(--brand);font-weight:700}
 <script src="bank.js"></script>
 <script src="content2.js"></script>
 <script src="content3.js"></script>
+<script src="content4.js"></script>
 <script>
 (function(){
   var B=window.BANK,S=B.Store,P=B.Auth.require();if(!P)return;var mem=S.get();
@@ -59,11 +60,11 @@ nav a.on{color:var(--brand);font-weight:700}
     {id:"c1",lv:1,t:"أساسيات الكمبيوتر والهاردوير",mods:["m1","m2","m3","m4"]},
     {id:"c2",lv:1,t:"أنظمة التشغيل والأوامر",mods:["m5","m6","m8","m9","m10","m11","m12"]},
     {id:"c3",lv:1,t:"أساسيات الشبكات",mods:["m7"],more:["المزيد من دروس الشبكات قريباً"]},
-    {id:"c4",lv:2,t:"منهجية التشخيص وحل المشاكل",units:["خطوات التشخيص","السؤال الصح للمستخدم","Event Viewer والـ Logs","التوثيق"]},
+    {id:"c4",lv:2,t:"منهجية التشخيص وحل المشاكل",mods:["m15"],more:["التذاكر الفنية: محاكاة من الصفحة الرئيسية"]},
     {id:"c5",lv:2,t:"أعطال الهاردوير",units:["الجهاز مش بيشتغل","الهارد والرامات","الباور والشاشة","أعطال اللابتوب"]},
     {id:"c6",lv:2,t:"أعطال النظام والشبكات",units:["البطء والشاشة الزرقاء","التعريفات والتحديثات","انقطاع النت","استعادة البيانات"]},
     {id:"c7",lv:3,t:"Help Desk وخدمة العملاء التقنية",units:["أنظمة التذاكر","التواصل مع العميل","الدعم عن بعد","SLA وقياس الأداء"]},
-    {id:"c8",lv:3,t:"إدارة بيئة الشركات والسيرفرات",mods:["m13"],more:["البريد وسيرفر الميل (قريباً)","Microsoft 365 والأمن (قريباً)"]},
+    {id:"c8",lv:3,t:"إدارة بيئة الشركات والسيرفرات",mods:["m13","m14"],more:["Microsoft 365 والأمن (قريباً)"]},
     {id:"c9",lv:3,t:"الشهادات والتوظيف",units:["مراجعة CompTIA","اختبارات تجريبية","CV وPortfolio","مشروع التخرج"]}
   ];
   var LESSON_OF={m1:"l1",m2:"l2",m3:"l3",m4:"l4",m5:"l5",m6:"l6",m7:"l7"};
@@ -88,6 +89,11 @@ nav a.on{color:var(--brand);font-weight:700}
     if(nm){var m=B.mod(nm),rd=!!mem.read[nm];
       h+='<p>التالي: <b>'+esc(m.title)+'</b></p><a class="btn" href="'+(rd?'test.html#':'study.html#')+nm+'">'+(rd?'اختبار الوحدة':'ابدأ المذاكرة')+'</a>'}
     else h+='<p class="sub">خلصت كل الوحدات المتاحة. الكورسات الجاية قريباً.</p>';
+    h+='</div>';
+    var tb=mem.done.tk_best;
+    h+='<div class="card"><div class="row"><h3>🎫 محاكاة التذاكر الفنية</h3>'+(tb!=null?'<span class="tag'+(tb>=70?' ok':'')+'">أفضل نتيجة '+tb+'%</span>':'')+'</div><p class="sub">طابور تذاكر حقيقي: حدد الأولوية، اسأل، اتصرف، ووثّق.</p><a class="btn" href="tickets.html">'+(tb!=null?'أعد المحاكاة':'ابدأ المحاكاة')+'</a></div>';
+    h+='<div class="card"><h3>ما الجديد (الإصدار '+B.VERSION+')</h3>';
+    B.CHANGELOG.forEach(function(c,i){h+='<details'+(i===0?' open':'')+'><summary>الإصدار '+c.v+'</summary><ul class="study">'+c.items.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></details>'});
     return h+'</div>';
   }
 
@@ -135,6 +141,7 @@ nav a.on{color:var(--brand);font-weight:700}
     h+='</div></div><div class="card"><h3>نتائج الوحدات</h3>';
     ALLM.forEach(function(id){var r=mem.tests[id];h+='<div class="row" style="margin:6px 0"><span>'+esc(B.mod(id).title)+'</span><span class="tag '+(r?(r.passed?'ok':'bad'):'')+'">'+(r?('أفضل '+r.best+'% (نظري '+r.th+'% · عملي '+r.pr+'%)'):'لسه')+'</span></div>'});
     h+='</div>';
+    h+='<div class="card"><div class="row"><h3>🎫 محاكاة التذاكر</h3><span class="tag'+(mem.done.tk_best>=70?' ok':'')+'">'+(mem.done.tk_best!=null?('أفضل نتيجة '+mem.done.tk_best+'%'):'لسه')+'</span></div></div>';
     if(full1){
       h+=
         '<div class="cert"><div style="font-size:2rem">🎓</div><p class="sub">شهادة إتمام</p><h2 id="cn">'+esc(P.name)+'</h2><p>أتم بنجاح كورس: '+esc(c1.t)+' واجتاز اختبارات وحداته</p><p class="sub">'+new Date().toLocaleDateString("ar-EG")+'</p></div>';

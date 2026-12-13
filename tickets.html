@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5a4a">
+<title>محاكاة التذاكر الفنية</title>
+<link rel="stylesheet" href="app.css">
+<style>
+.tk{cursor:pointer}.tk .row b{font-size:1rem}
+.imp{display:inline-block;font-size:.78rem;padding:1px 10px;border-radius:99px;background:var(--chip);color:var(--muted)}
+.def{font-size:.85rem;color:var(--muted);margin:6px 0}
+.qa{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px}
+.qa.u{border-color:var(--ok)}
+.step{margin-top:14px}
+.step h3{margin-bottom:8px}
+.pri{display:flex;gap:8px;flex-wrap:wrap}
+.pri .opt{flex:1;text-align:center;min-width:90px}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">← العودة للمنصة</a>
+  <h1>🎫 محاكاة التذاكر الفنية</h1>
+  <p class="sub">إنت فني الدعم. كل تذكرة: حدد الأولوية، اسأل المستخدم (حتى سؤالين)، اختار الإجراء، ووثّق الحل.</p>
+  <div id="v"></div>
+</main>
+<script src="bank.js"></script>
+<script src="content4.js"></script>
+<script>
+(function(){
+  var B=window.BANK;if(!B.Auth.require())return;
+  var root=document.getElementById("v"),T=B.TICKETS,res={};
+  var PRI=[["high","أولوية عالية"],["med","أولوية متوسطة"],["low","أولوية منخفضة"]];
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  function total(){var s=0;Object.keys(res).forEach(function(k){s+=res[k]});return s}
+  function list(){
+    root.innerHTML="";
+    var done=Object.keys(res).length,max=T.length*5;
+    var top=el("div","card");top.appendChild(el("h2","","طابور التذاكر ("+done+" من "+T.length+" مغلقة)"));
+    var bar=el("div","bar");var i=el("i");i.style.width=(done/T.length*100)+"%";bar.appendChild(i);top.appendChild(bar);
+    var d=el("p","def","تعريف الأولوية: عالية = توقف قسم أو شركة أو خطر أمني أو بيانات. متوسطة = شخص متوقف عن عمله الأساسي. منخفضة = شخص يقدر يكمل أو طلب بسيط.");top.appendChild(d);
+    root.appendChild(top);
+    T.forEach(function(t){
+      var c=el("div","card tk"),r=el("div","row");
+      var l=el("div");l.appendChild(el("b","",t.id+" · "+t.subj));l.appendChild(el("div","sub",t.who));r.appendChild(l);
+      var closed=res[t.id]!=null;
+      r.appendChild(el("span","tag"+(closed?" ok":""),closed?("أُغلقت · "+res[t.id]+"/5"):"مفتوحة"));
+      c.appendChild(r);
+      c.addEventListener("click",function(){if(!closed)open(t)});
+      if(!closed){c.tabIndex=0;c.setAttribute("role","button");c.addEventListener("keydown",function(e){if(e.key==="Enter")open(t)})}
+      root.appendChild(c);
+    });
+    if(done===T.length)summary();
+  }
+  function summary(){
+    var pct=Math.round(total()/(T.length*5)*100);
+    B.Store.update(function(m){m.done.tk_best=Math.max(m.done.tk_best||0,pct)});
+    var c=el("div","card");c.style.textAlign="center";c.style.borderColor=pct>=70?"var(--ok)":"var(--bad)";
+    c.appendChild(el("h2","",pct>=70?"أداء ممتاز في الطابور":"محتاج تحسين في التعامل مع التذاكر"));
+    c.appendChild(el("div","big",pct+"%"));
+    c.appendChild(el("p","sub","النتيجة "+total()+" من "+(T.length*5)+". القاعدة: الأولوية حسب الأثر، واسأل قبل ما تتصرف، ونفّذ الأبسط الأنسب، ووثّق."));
+    var b=el("button","btn alt","أعد الطابور");b.addEventListener("click",function(){res={};list()});c.appendChild(b);
+    root.appendChild(c);
+  }
+  function open(t){
+    root.innerHTML="";
+    var sc={pri:0,q:0,act:0,doc:0},asked=0,usefulAsked=0;
+    var head=el("div","card");head.appendChild(el("h2","",t.id+" · "+t.subj));
+    head.appendChild(el("div","sub","من: "+t.who));head.appendChild(el("p","",t.body));head.appendChild(el("span","imp","الأثر: "+t.impact));root.appendChild(head);
+    var s1=el("div","card step");root.appendChild(s1);
+    var s2=el("div","card step hide");root.appendChild(s2);
+    var s3=el("div","card step hide");root.appendChild(s3);
+    var s4=el("div","card step hide");root.appendChild(s4);
+    var fin=el("div","hide");root.appendChild(fin);
+    // 1) priority
+    s1.appendChild(el("h3","","1) حدد الأولوية"));
+    var pw=el("div","pri");s1.appendChild(pw);var pf=el("div","sub");pf.style.marginTop="8px";s1.appendChild(pf);
+    PRI.forEach(function(p){
+      var b=el("button","opt",p[1]);
+      b.addEventListener("click",function(){
+        [].forEach.call(pw.children,function(x){x.disabled=true});
+        var ok=p[0]===t.pri;if(ok)sc.pri=1;b.classList.add(ok?"right":"wrong");
+        var want=PRI.filter(function(x){return x[0]===t.pri})[0][1];
+        pf.textContent=ok?"صح. الأولوية بتتحدد بالأثر على الشغل.":"الأنسب: "+want+" حسب الأثر ("+t.impact+").";
+        s2.classList.remove("hide");
+      });
+      pw.appendChild(b);
+    });
+    // 2) questions
+    s2.appendChild(el("h3","","2) اسأل المستخدم (حتى سؤالين)"));
+    var qw=el("div","opts");s2.appendChild(qw);var qa=el("div");s2.appendChild(qa);
+    var go=el("button","btn","كمّل للإجراء");go.style.marginTop="10px";s2.appendChild(go);
+    t.qs.forEach(function(q){
+      var b=el("button","opt",q[0]);
+      b.addEventListener("click",function(){
+        if(asked>=2||b.disabled)return;asked++;if(q[2])usefulAsked++;b.disabled=true;
+        var a=el("div","qa"+(q[2]?" u":""));a.appendChild(el("b","","الرد: "));a.appendChild(document.createTextNode(q[1]));qa.appendChild(a);
+        if(asked>=2)[].forEach.call(qw.children,function(x){x.disabled=true});
+      });
+      qw.appendChild(b);
+    });
+    go.addEventListener("click",function(){
+      [].forEach.call(qw.children,function(x){x.disabled=true});go.disabled=true;
+      sc.q=usefulAsked>0?1:0;
+      if(!usefulAsked){qa.appendChild(el("div","sub","ما سألتش سؤال مفيد قبل التصرف. الأسئلة الصح بتوفر وقت وبتحدد السبب."))}
+      s3.classList.remove("hide");
+    });
+    // 3) action
+    s3.appendChild(el("h3","","3) اختار الإجراء"));
+    var aw=el("div","opts");s3.appendChild(aw);var af=el("div","fb");s3.appendChild(af);
+    B.shuffle(t.act).forEach(function(a){
+      var b=el("button","opt",a[0]);
+      b.addEventListener("click",function(){
+        [].forEach.call(aw.children,function(x){x.disabled=true});
+        b.classList.add(a[1]?"right":"wrong");if(a[1])sc.act=2;
+        af.className="fb "+(a[1]?"ok":"bad");af.textContent=(a[1]?"إجراء صح. ":"مش الأنسب. ")+a[2];
+        if(!a[1]){var good=t.act.filter(function(x){return x[1]})[0];af.textContent+=" الأنسب كان: "+good[0]}
+        s4.classList.remove("hide");
+      });
+      aw.appendChild(b);
+    });
+    // 4) documentation
+    s4.appendChild(el("h3","","4) وثّق الحل في التذكرة"));
+    var dw=el("div","opts");s4.appendChild(dw);var df=el("div","sub");df.style.marginTop="8px";s4.appendChild(df);
+    B.shuffle(t.doc).forEach(function(d){
+      var b=el("button","opt",d[0]);
+      b.addEventListener("click",function(){
+        [].forEach.call(dw.children,function(x){x.disabled=true});
+        b.classList.add(d[1]?"right":"wrong");if(d[1])sc.doc=1;
+        df.textContent=d[1]?"توثيق ممتاز: سبب وحل ونتيجة.":"التوثيق الجيد بيكتب السبب والحل والنتيجة عشان أي حد يرجع له.";
+        var score=sc.pri+sc.q+sc.act+sc.doc;res[t.id]=score;
+        fin.classList.remove("hide");fin.innerHTML="";
+        var f=el("div","card");f.style.textAlign="center";f.appendChild(el("div","big",score+" / 5"));
+        f.appendChild(el("p","sub","أولوية "+sc.pri+"/1 · أسئلة "+sc.q+"/1 · إجراء "+sc.act+"/2 · توثيق "+sc.doc+"/1"));
+        var nb=el("button","btn","إغلاق التذكرة والرجوع للطابور");nb.addEventListener("click",function(){list();window.scrollTo(0,0)});f.appendChild(nb);fin.appendChild(f);
+        fin.scrollIntoView({behavior:"smooth",block:"nearest"});
+      });
+      dw.appendChild(b);
+    });
+    window.scrollTo(0,0);
+  }
+  list();
+})();
+</script>
+</body>
+</html>
