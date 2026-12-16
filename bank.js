@@ -122,12 +122,15 @@ var Q=[
 ["m7","pr",2,"الواي فاي ضعيف في ركن معين من المكتب فقط. تصرف مناسب:",["تحسين توزيع الإشارة: تغيير مكان الراوتر أو إضافة Access Point أو تغيير القناة","تغيير نظام تشغيل كل الأجهزة","عمل فورمات للراوتر فوراً"],"المشكلة في تغطية الإشارة، والحل بتحسين التوزيع."]
 ];
 
+var SUPABASE_URL = "https://usmlabdizlxamijxnudr.supabase.co";
+var SUPABASE_ANON_KEY = "sb_publishable_WX6ru32Za1xgRsPcWENjqA_CBgt92KV";
+
 function shuffle(a){a=a.slice();for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1));var t=a[k];a[k]=a[j];a[j]=t}return a}
 function qs(mid){return Q.filter(function(x){return x[0]===mid})}
 function mod(id){return MODS.filter(function(m){return m.id===id})[0]}
 var LS={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}},del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
 function jp(s,d){try{var v=JSON.parse(s);return v==null?d:v}catch(e){return d}}
-// دمج بيانات التقدم (نفس منطق الخادم): اتحاد للإنجازات، وأفضل نتيجة للاختبارات
+
 function merge(a,b){
   a=a||{};b=b||{};
   var out={done:{},read:{},tests:{},exams:{},interviews:[],name:b.name||a.name||""};
@@ -141,103 +144,198 @@ function merge(a,b){
   out.interviews.sort(function(p,q){return p.id-q.id});
   return out;
 }
+
+var sb=null;
+function hasSupabase(){
+  return !!(window.supabase && typeof window.supabase.createClient === "function" &&
+    SUPABASE_URL && SUPABASE_URL.indexOf("YOUR_SUPABASE_URL") === -1 &&
+    SUPABASE_ANON_KEY && SUPABASE_ANON_KEY.indexOf("YOUR_SUPABASE_ANON_KEY") === -1);
+}
+function client(){
+  if(!hasSupabase())return null;
+  if(!sb)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  return sb;
+}
+
+function cacheUserSession(user,profileRow){
+  var email=(user&&user.email)||"";
+  var prof={
+    username:email,
+    email:email,
+    id:user.id,
+    name:(profileRow&&profileRow.full_name)||(user.user_metadata&&user.user_metadata.full_name)||email.split("@")[0]||"مستخدم",
+    role:(profileRow&&profileRow.role)||"student"
+  };
+  LS.set("acad_mode","supabase");
+  LS.set("acad_session",email);
+  LS.set("acad_profile",JSON.stringify(prof));
+  var merged=merge(Store.get(),(profileRow&&profileRow.progress)||{});
+  if(!merged.name)merged.name=prof.name;
+  Store.save(merged);
+  return prof;
+}
+
+async function fetchOrCreateProfile(user,fallbackName){
+  var c=client();
+  var res=await c.from("profiles").select("*").eq("id",user.id).maybeSingle();
+  if(res.error)throw new Error(res.error.message);
+  if(res.data)return res.data;
+  var insertPayload={
+    id:user.id,
+    email:user.email||"",
+    full_name:fallbackName||(user.user_metadata&&user.user_metadata.full_name)||"",
+    role:"student",
+    progress:{}
+  };
+  var ins=await c.from("profiles").insert(insertPayload).select("*").maybeSingle();
+  if(ins.error)return insertPayload;
+  return ins.data||insertPayload;
+}
+
 var Auth={
-  // ----- وضع التشغيل: server (فيه خادم) أو local (موقع ثابت) -----
-  serverMode:function(){return LS.get("acad_mode")==="server"},
+  serverMode:function(){return hasSupabase()||LS.get("acad_mode")==="server"||LS.get("acad_mode")==="supabase"},
   detect:function(){
-    var c=typeof AbortController!=="undefined"?new AbortController():null,t=c?setTimeout(function(){c.abort()},3000):null;
-    return fetch("api/config",{cache:"no-store",signal:c?c.signal:undefined}).then(function(r){if(t)clearTimeout(t);return r.ok?r.json():null}).then(function(j){
+    if(hasSupabase()){
+      LS.set("acad_mode","supabase");
+      var c=client();
+      return c.auth.getSession().then(async function(s){
+        var session=s&&s.data&&s.data.session;
+        if(session&&session.user){
+          try{var pRow=await fetchOrCreateProfile(session.user);cacheUserSession(session.user,pRow);}catch(e){}
+        }
+        return {provider:"supabase",invite:false};
+      }).catch(function(){return {provider:"supabase",invite:false}});
+    }
+    var ctrl=typeof AbortController!=="undefined"?new AbortController():null,t=ctrl?setTimeout(function(){ctrl.abort()},3000):null;
+    return fetch("api/config",{cache:"no-store",signal:ctrl?ctrl.signal:undefined}).then(function(r){if(t)clearTimeout(t);return r.ok?r.json():null}).then(function(j){
       if(j&&j.server){LS.set("acad_mode","server");return j}LS.set("acad_mode","local");return null}).catch(function(){LS.set("acad_mode","local");return null});
   },
-  api:function(path,opt){
-    opt=opt||{};var h={"Content-Type":"application/json"},tk=LS.get("acad_token");if(tk)h.Authorization="Bearer "+tk;
-    return fetch("api/"+path,{method:opt.method||"GET",headers:h,body:opt.body?JSON.stringify(opt.body):undefined,keepalive:!!opt.keepalive}).then(function(r){
-      return r.json().catch(function(){return {}}).then(function(j){
-        if(r.status===401&&!opt.noRedirect){Auth.clear();location.replace("login.html");return Promise.reject("انتهت الجلسة، سجّل الدخول من جديد.")}
-        if(!r.ok)return Promise.reject(j.error||"حصل خطأ.");return j});
-    },function(){return Promise.reject("مفيش اتصال بالخادم.")});
+  clear:function(){
+    var u=LS.get("acad_session");
+    LS.del("acad_token");LS.del("acad_profile");LS.del("acad_session");
+    if(u&&Auth.serverMode())LS.del("acad:u:"+u);
   },
-  clear:function(){var u=LS.get("acad_session");LS.del("acad_token");LS.del("acad_profile");LS.del("acad_session");if(u&&Auth.serverMode())LS.del("acad:u:"+u)},
-  // ----- الهوية -----
   users:function(){return jp(LS.get("acad_users"),{})},
   saveUsers:function(u){LS.set("acad_users",JSON.stringify(u))},
   current:function(){return LS.get("acad_session")||""},
   profile:function(){
-    if(Auth.serverMode()){var p=jp(LS.get("acad_profile"),null);return(p&&LS.get("acad_token"))?p:null}
+    if(hasSupabase()){
+      var p=jp(LS.get("acad_profile"),null);
+      return (p&&p.email)?p:null;
+    }
+    if(LS.get("acad_mode")==="server"){var sp=jp(LS.get("acad_profile"),null);return(sp&&LS.get("acad_token"))?sp:null}
     var u=Auth.users()[Auth.current()];return u?{username:Auth.current(),name:u.name,role:u.role}:null},
   require:function(){var p=Auth.profile();if(!p){location.replace("login.html");return null}return p},
   logout:function(){
     var go=function(){Auth.clear();location.replace("login.html")};
-    if(Auth.serverMode()){Auth.api("logout",{method:"POST",noRedirect:true}).then(go,go)}else go();
+    if(hasSupabase()){client().auth.signOut().then(go,go);return}
+    if(LS.get("acad_mode")==="server"){Auth.api("logout",{method:"POST",noRedirect:true}).then(go,go)}else go();
   },
-  ok:function(){return Auth.serverMode()||!!(window.crypto&&crypto.subtle)},
+  ok:function(){return hasSupabase()||LS.get("acad_mode")==="server"||!!(window.crypto&&crypto.subtle)},
   b64:function(buf){return btoa(String.fromCharCode.apply(null,new Uint8Array(buf)))},
   unb64:function(t){return Uint8Array.from(atob(t),function(c){return c.charCodeAt(0)})},
   hash:function(pw,salt){
     return crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]).then(function(k){
       return crypto.subtle.deriveBits({name:"PBKDF2",salt:salt,iterations:150000,hash:"SHA-256"},k,256)}).then(Auth.b64)
   },
-  validUser:function(u){return /^[a-z0-9_.-]{3,20}$/.test(u)},
-  afterServerAuth:function(r){
-    LS.set("acad_token",r.token);LS.set("acad_profile",JSON.stringify(r.profile));LS.set("acad_session",r.profile.username);
-    Store.save(merge(Store.get(),r.data||{}));return r.profile.role;
-  },
-  register:function(username,name,pw,code){
-    username=(username||"").trim().toLowerCase();name=(name||"").trim();
-    if(Auth.serverMode())return Auth.api("register",{method:"POST",body:{username:username,name:name,password:pw,code:code||""},noRedirect:true}).then(Auth.afterServerAuth);
-    if(!Auth.validUser(username))return Promise.reject("اسم المستخدم لازم يكون 3 إلى 20 حرف إنجليزي أو أرقام (يسمح بـ . و _ و -).");
+  validEmail:function(em){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)},
+  register:function(email,name,pw){
+    email=(email||"").trim().toLowerCase();name=(name||"").trim();
+    if(!Auth.validEmail(email))return Promise.reject("اكتب بريد إلكتروني صحيح.");
     if(!name)return Promise.reject("اكتب اسمك الكامل.");
     if((pw||"").length<6)return Promise.reject("كلمة السر لازم تكون 6 أحرف على الأقل.");
-    var us=Auth.users();if(us[username])return Promise.reject("اسم المستخدم ده موجود بالفعل.");
+    if(hasSupabase()){
+      return client().auth.signUp({
+        email:email,
+        password:pw,
+        options:{data:{full_name:name}}
+      }).then(async function(res){
+        if(res.error)throw new Error(res.error.message||"تعذر إنشاء الحساب.");
+        if(res.data&&res.data.session&&res.data.user){
+          var pRow=await fetchOrCreateProfile(res.data.user,name);
+          var prof=cacheUserSession(res.data.user,pRow);
+          return {role:prof.role,needsConfirm:false};
+        }
+        return {role:"student",needsConfirm:true};
+      });
+    }
+    var us=Auth.users();if(us[email])return Promise.reject("البريد الإلكتروني ده مسجل بالفعل.");
     var salt=crypto.getRandomValues(new Uint8Array(16));
     return Auth.hash(pw,salt).then(function(h){
       var first=Object.keys(us).length===0;
-      us[username]={name:name,role:first?"manager":"student",salt:Auth.b64(salt),hash:h,created:new Date().toISOString()};
+      us[email]={name:name,role:first?"manager":"student",salt:Auth.b64(salt),hash:h,created:new Date().toISOString()};
       Auth.saveUsers(us);
-      if(first){var old=LS.get("acad");if(old&&!LS.get("acad:u:"+username))LS.set("acad:u:"+username,old)}
-      LS.set("acad_session",username);return us[username].role;
+      LS.set("acad_session",email);
+      return {role:us[email].role,needsConfirm:false};
     });
   },
-  login:function(username,pw){
-    username=(username||"").trim().toLowerCase();
-    if(Auth.serverMode())return Auth.api("login",{method:"POST",body:{username:username,password:pw||""},noRedirect:true}).then(function(r){Auth.afterServerAuth(r);return true},function(e){
-      if(/غير صحيحة/.test(String(e)))return false;return Promise.reject(e)});
-    var u=Auth.users()[username];if(!u)return Promise.resolve(false);
-    return Auth.hash(pw||"",Auth.unb64(u.salt)).then(function(h){if(h!==u.hash)return false;LS.set("acad_session",username);return true});
+  login:function(email,pw){
+    email=(email||"").trim().toLowerCase();
+    if(!Auth.validEmail(email))return Promise.reject("اكتب بريد إلكتروني صحيح.");
+    if(hasSupabase()){
+      return client().auth.signInWithPassword({email:email,password:pw||""}).then(async function(res){
+        if(res.error)return false;
+        var pRow=await fetchOrCreateProfile(res.data.user);
+        cacheUserSession(res.data.user,pRow);
+        return true;
+      });
+    }
+    var u=Auth.users()[email];if(!u)return Promise.resolve(false);
+    return Auth.hash(pw||"",Auth.unb64(u.salt)).then(function(h){if(h!==u.hash)return false;LS.set("acad_session",email);return true});
   },
   setPassword:function(username,pw){
     if((pw||"").length<6)return Promise.reject("كلمة السر لازم تكون 6 أحرف على الأقل.");
-    if(Auth.serverMode())return Auth.api("admin/reset",{method:"POST",body:{username:username,password:pw}});
+    if(hasSupabase())return Promise.reject("تغيير كلمة سر مستخدم آخر من لوحة الإدارة يتطلب إعداد صلاحية إدارية على Supabase.");
     var us=Auth.users();if(!us[username])return Promise.reject("الحساب غير موجود.");
     var salt=crypto.getRandomValues(new Uint8Array(16));
     return Auth.hash(pw,salt).then(function(h){us[username].salt=Auth.b64(salt);us[username].hash=h;Auth.saveUsers(us)});
   },
   changePassword:function(oldp,newp){
     if((newp||"").length<6)return Promise.reject("كلمة السر لازم تكون 6 أحرف على الأقل.");
-    if(Auth.serverMode())return Auth.api("password",{method:"POST",body:{old:oldp,password:newp}});
+    if(hasSupabase()){
+      return client().auth.updateUser({password:newp}).then(function(res){
+        if(res.error)throw new Error(res.error.message||"تعذر تغيير كلمة السر.");
+      });
+    }
     var me=Auth.current();var us=Auth.users(),u=us[me];
     return Auth.hash(oldp||"",Auth.unb64(u.salt)).then(function(h){
       if(h!==u.hash)return Promise.reject("كلمة السر الحالية غير صحيحة.");
       var salt=crypto.getRandomValues(new Uint8Array(16));return Auth.hash(newp,salt).then(function(h2){u.salt=Auth.b64(salt);u.hash=h2;Auth.saveUsers(us)})});
   },
   dataOf:function(username){var m=jp(LS.get("acad:u:"+username),{});m.read=m.read||{};m.tests=m.tests||{};m.done=m.done||{};m.interviews=m.interviews||[];return m},
-  // ----- إدارة الحسابات (المدير) -----
   admin:{
     list:function(){
-      if(Auth.serverMode())return Auth.api("admin/users").then(function(r){return r.users.map(function(u){var d=u.data||{};d.read=d.read||{};d.tests=d.tests||{};d.done=d.done||{};u.data=d;return u})});
+      if(hasSupabase()){
+        return client().from("profiles").select("*").then(function(res){
+          if(res.error)throw new Error(res.error.message);
+          return (res.data||[]).map(function(row){
+            var d=merge({},row.progress||{});
+            return {
+              username:row.email||row.id,
+              name:row.full_name||row.email||"مستخدم",
+              role:row.role||"student",
+              data:d
+            };
+          });
+        });
+      }
       var us=Auth.users();return Promise.resolve(Object.keys(us).map(function(k){return {username:k,name:us[k].name,role:us[k].role,data:Auth.dataOf(k)}}));
     },
     remove:function(u){
-      if(Auth.serverMode())return Auth.api("admin/users/"+encodeURIComponent(u),{method:"DELETE"});
+      if(hasSupabase())return Promise.reject("حذف حساب من auth.users يتطلب صلاحية إدارية من لوحة Supabase.");
       var us=Auth.users();delete us[u];Auth.saveUsers(us);LS.del("acad:u:"+u);return Promise.resolve();
     },
     setRole:function(u,role){
-      if(Auth.serverMode())return Auth.api("admin/role",{method:"POST",body:{username:u,role:role}});
+      if(hasSupabase()){
+        return client().from("profiles").update({role:role,updated_at:new Date().toISOString()}).eq("email",u).then(function(res){
+          if(res.error)throw new Error(res.error.message);
+        });
+      }
       var us=Auth.users();if(us[u])us[u].role=role;Auth.saveUsers(us);return Promise.resolve();
     }
   }
 };
-// ----- التخزين: محلي دائماً، ومزامنة مع الخادم في وضع server -----
+
 var pushT=null;
 var Store={
   key:function(){return "acad:u:"+Auth.current()},
@@ -245,20 +343,44 @@ var Store={
     m.done=m.done||{};m.exams=m.exams||{};m.read=m.read||{};m.tests=m.tests||{};m.interviews=m.interviews||[];m.name=m.name||"";return m},
   save:function(m){LS.set(Store.key(),JSON.stringify(m))},
   update:function(fn){var m=Store.get();fn(m);Store.save(m);Store.schedulePush();return m},
-  schedulePush:function(){if(!Auth.serverMode()||!LS.get("acad_token"))return;clearTimeout(pushT);pushT=setTimeout(Store.push,600)},
+  schedulePush:function(){if(!hasSupabase())return;clearTimeout(pushT);pushT=setTimeout(Store.push,600)},
   push:function(){
-    if(!Auth.serverMode()||!LS.get("acad_token"))return Promise.resolve();
-    return Auth.api("data",{method:"PUT",body:{data:Store.get()},keepalive:true}).then(function(r){Store.save(merge(Store.get(),r.data))},function(){});
+    if(!hasSupabase())return Promise.resolve();
+    return client().auth.getSession().then(async function(s){
+      var session=s&&s.data&&s.data.session;
+      if(!session||!session.user)return;
+      var cur=Store.get();
+      var res=await client().from("profiles").upsert({
+        id:session.user.id,
+        email:session.user.email||"",
+        full_name:cur.name||(session.user.user_metadata&&session.user.user_metadata.full_name)||"",
+        progress:cur,
+        updated_at:new Date().toISOString()
+      },{onConflict:"id"}).select("*").maybeSingle();
+      if(!res.error&&res.data){
+        var merged=merge(cur,res.data.progress||{});
+        if(res.data.full_name)merged.name=res.data.full_name;
+        Store.save(merged);
+      }
+    }).catch(function(){});
   },
   pull:function(){
-    if(!Auth.serverMode()||!LS.get("acad_token"))return Promise.resolve(false);
-    return Auth.api("me").then(function(r){Store.save(merge(Store.get(),r.data||{}));return Store.push().then(function(){return true})},function(){return false});
+    if(!hasSupabase())return Promise.resolve(false);
+    return client().auth.getSession().then(async function(s){
+      var session=s&&s.data&&s.data.session;
+      if(!session||!session.user)return false;
+      var pRow=await fetchOrCreateProfile(session.user);
+      cacheUserSession(session.user,pRow);
+      return true;
+    }).catch(function(){return false});
   }
 };
+
 window.addEventListener("pagehide",function(){if(pushT){clearTimeout(pushT);pushT=null;Store.push()}});
 window.BANK={MODS:MODS,Q:Q,shuffle:shuffle,qs:qs,mod:mod,Store:Store,Auth:Auth,merge:merge,SCEN:{},TICKETS:[],
-  VERSION:"9.1",
+  VERSION:"9.2-supabase",
   CHANGELOG:[
+    {v:"9.2-supabase",items:["ربط الحسابات والملف الشخصي والتقدم سحابياً عبر Supabase","تسجيل الدخول بالبريد الإلكتروني ومزامنة التقدم عبر جميع الأجهزة"]},
     {v:"9.1",items:["وحدة البريد الإلكتروني وسيرفر الميل","وحدة السوفتوير والبرامج وأعطالها","محاكاة التذاكر الفنية (طابور من 6 تذاكر)"]},
     {v:"9",items:["وحدات التأسيس: الكمبيوتر من الصفر وخريطة ICDL وA+","صورة الأكاديمية والاسم","دعم الدخول الحقيقي بخادم (اختياري)"]}
   ]};

@@ -14,14 +14,12 @@
   <img src="logo-name.png" alt="IT Support Academy: طالب بزي التخرج وسهم صاعد لأعلى" width="220" height="228" style="display:block;margin:4px auto 6px;max-width:80%;height:auto">
   <h1 style="text-align:center">أكاديمية الدعم الفني</h1>
   <p class="sub" style="text-align:center">سجّل الدخول بحسابك عشان تتحفظ نتايجك وتقدمك في ملفك الشخصي.</p>
-  <div class="card hide" id="first"><b>أول حساب على النظام ده هيكون حساب المدير</b><p class="sub" style="margin:4px 0 0">المدير يقدر يستخدم وضع المقابلة ويدير الحسابات. باقي الحسابات بتكون حسابات متدربين.</p></div>
   <div class="card" id="box">
     <div class="tabs"><button class="btn" id="tl" type="button">دخول</button><button class="btn alt" id="tr" type="button">حساب جديد</button></div>
     <form id="f" autocomplete="on">
       <div id="nmw" class="hide"><label for="nm">الاسم الكامل</label><input type="text" id="nm" autocomplete="name"></div>
-      <label for="un">اسم المستخدم (إنجليزي)</label><input type="text" id="un" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr">
-      <label for="pw">كلمة السر</label><input type="password" id="pw" autocomplete="current-password" dir="ltr" style="padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;max-width:340px">
-      <div id="codew" class="hide"><label for="code">كود الدعوة</label><input type="text" id="code" autocomplete="off" dir="ltr"></div>
+      <label for="em">البريد الإلكتروني</label><input type="email" id="em" autocomplete="email" autocapitalize="none" spellcheck="false" dir="ltr" required>
+      <label for="pw">كلمة السر</label><input type="password" id="pw" autocomplete="current-password" dir="ltr" style="padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;max-width:340px" required>
       <p><button class="btn" id="go" type="submit" disabled>جارِ التحميل...</button></p>
       <div class="msg" id="msg" role="alert"></div>
     </form>
@@ -29,25 +27,25 @@
   <div class="card"><h3>معلومة</h3><p class="sub" style="margin:0" id="info"></p></div>
   <p class="sub" id="ver" style="text-align:center"></p>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="bank.js"></script>
 <script>
 (function(){
-  var B=window.BANK,A=B.Auth,$=function(x){return document.getElementById(x)},mode="login",fails=0,lock=0,cfg=null;
+  var B=window.BANK,A=B.Auth,$=function(x){return document.getElementById(x)},mode="login",fails=0,lock=0;
   function msg(t,c){$("msg").className="msg "+c;$("msg").textContent=t}
   function setMode(){
     var reg=mode==="register";
-    $("nmw").classList.toggle("hide",!reg);$("codew").classList.toggle("hide",!(reg&&cfg&&cfg.invite));
+    $("nmw").classList.toggle("hide",!reg);
     $("go").textContent=reg?"إنشاء الحساب":"دخول";
     $("tl").className="btn"+(reg?" alt":"");$("tr").className="btn"+(reg?"":" alt");
     $("pw").setAttribute("autocomplete",reg?"new-password":"current-password");$("msg").textContent="";
   }
   document.getElementById("ver").textContent="الإصدار "+B.VERSION;
   A.detect().then(function(c){
-    cfg=c;
     if(A.profile()){location.replace("index.html");return}
-    var empty=c?c.users===0:!Object.keys(A.users()).length;
-    if(empty){$("first").classList.remove("hide");mode="register"}
-    $("info").textContent=c?"حسابك محفوظ على الخادم، فتقدر تدخل بيه من أي جهاز، ونتايجك بتتزامن تلقائياً.":"الحسابات هنا محفوظة على الجهاز اللي بتستخدمه فقط، فالتقدم مش بيتنقل لجهاز تاني. كلمة السر بتتخزن مشفّرة، لكن ده تنظيم للمستخدمين على الجهاز وليس نظام أمان كامل.";
+    $("info").textContent=(c&&c.provider==="supabase")
+      ?"حسابك محفوظ على Supabase بالبريد الإلكتروني، فتقدر تفتح البروفايل ونتايجك من أي جهاز أو متصفح."
+      :"أضف رابط ومفتاح Supabase في bank.js لتفعيل المزامنة السحابية بين الأجهزة.";
     if(!A.ok()){msg("المتصفح ده مش بيدعم التشفير هنا. افتح الموقع عبر رابط HTTPS.","err");return}
     $("go").disabled=false;setMode();
   });
@@ -56,19 +54,26 @@
   $("f").addEventListener("submit",function(e){
     e.preventDefault();
     if(!A.ok())return;
-    var un=$("un").value,pw=$("pw").value;
+    var em=$("em").value,pw=$("pw").value;
     if(mode==="register"){
       $("go").disabled=true;
-      A.register(un,$("nm").value,pw,$("code").value).then(function(){location.replace("index.html")},function(er){msg(String(er),"err");$("go").disabled=false});
+      A.register(em,$("nm").value,pw).then(function(out){
+        if(out&&out.needsConfirm){
+          msg("تم إنشاء الحساب. راجع بريدك الإلكتروني لتأكيد الحساب ثم سجّل الدخول.","ok");
+          $("go").disabled=false;
+          return;
+        }
+        location.replace("index.html");
+      },function(er){msg(String(er),"err");$("go").disabled=false});
       return;
     }
     if(Date.now()<lock){msg("حاول بعد "+Math.ceil((lock-Date.now())/1000)+" ثانية.","err");return}
     $("go").disabled=true;
-    A.login(un,pw).then(function(ok){
+    A.login(em,pw).then(function(ok){
       $("go").disabled=false;
       if(ok){location.replace("index.html");return}
       fails++;if(fails>=5){lock=Date.now()+30000;fails=0}
-      msg("اسم المستخدم أو كلمة السر غير صحيحة.","err");
+      msg("البريد الإلكتروني أو كلمة السر غير صحيحة.","err");
     },function(er){$("go").disabled=false;msg(String(er),"err")});
   });
 })();

@@ -1,6 +1,6 @@
 // Service worker: يخزّن الملفات للعمل بدون إنترنت
 // غيّر رقم النسخة عند كل تحديث للمحتوى عشان الأجهزة تجيب الجديد
-const VERSION = "9.1";
+const VERSION = "9.2";
 const CACHE = "it-academy-" + VERSION;
 const FILES = [
   "./", "./index.html", "./app.css", "./bank.js", "./study.html", "./test.html", "./interview.html", "./login.html", "./practice.html", "./content2.js", "./content3.js", "./content4.js", "./tickets.html", "./admin.html", "./network-lesson.html",
