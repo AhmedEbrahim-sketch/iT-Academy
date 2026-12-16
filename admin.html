@@ -1,71 +1,297 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f5a4a">
-<title>إدارة الحسابات</title>
-<link rel="stylesheet" href="app.css">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة اعتماد الطلاب — أكاديمية الدعم الفني</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#eef2ee;color:#1c2b26}
+  .wrap{max-width:920px;margin:0 auto;padding:20px 16px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+  h1{font-size:22px;margin:0;color:#0f3d32}
+  .sub{color:#61706a;font-size:14px;margin:2px 0 18px;line-height:1.8}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+  button{border:0;border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:Tahoma,sans-serif}
+  .btn-primary{background:#0f5a4a;color:#fff}
+  .btn-light{background:#fff;color:#0f3d32;border:1px solid #cfe0d8}
+  .btn-ok{background:#147d49;color:#fff}
+  .btn-no{background:#fff;color:#b3261e;border:1px solid #e3b3b0}
+  .btn:disabled{opacity:.55;cursor:wait}
+  .badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:bold}
+  .b-pending{background:#fdf0d5;color:#8a6100}
+  .b-approved{background:#d9f4e4;color:#0d5c30}
+  .b-rejected{background:#fde3e1;color:#8f1d17}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(15,60,45,.08)}
+  th,td{padding:12px 10px;text-align:right;font-size:14px;border-bottom:1px solid #eef2ee}
+  th{background:#0f5a4a;color:#fff}
+  tr:last-child td{border-bottom:0}
+  .actions{white-space:nowrap}
+  .actions button{margin-inline-start:6px;padding:7px 12px;font-size:13px}
+  .empty,.err,.login{background:#fff;border-radius:14px;padding:28px 20px;text-align:center;box-shadow:0 8px 30px rgba(15,60,45,.08)}
+  .err{background:#fde3e1;color:#8f1d17}
+  input{width:100%;padding:10px 12px;border:1px solid #cfe0d8;border-radius:10px;font-size:15px;font-family:Tahoma,sans-serif;margin-bottom:10px}
+  .login-box{max-width:400px;margin:40px auto 0;text-align:right}
+  .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .tab{padding:8px 16px;border-radius:999px;background:#fff;border:1px solid #cfe0d8;cursor:pointer;font-size:14px}
+  .tab.on{background:#0f5a4a;color:#fff;border-color:#0f5a4a}
+  .hint{font-size:12px;color:#61706a;line-height:1.8}
+  @media(max-width:640px){ td,th{font-size:12px;padding:9px 6px} .actions button{padding:6px 9px} }
+</style>
 </head>
 <body>
-<main>
-  <a class="back" href="index.html">← العودة للمنصة</a>
-  <h1>إدارة الحسابات</h1>
-  <p class="sub" id="where"></p>
-  <div id="v"></div>
-</main>
-<script src="bank.js"></script>
-<script src="content2.js"></script>
-<script src="content3.js"></script>
-<script src="content4.js"></script>
+<div class="wrap">
+  <header>
+    <h1>لوحة اعتماد الطلاب</h1>
+    <button id="signOutBtn" class="btn-light" hidden>تسجيل الخروج</button>
+  </header>
+  <p class="sub">أي طالب يسجل حساب جديد بيظهر هنا بحالة «قيد الانتظار». دوس <b>قبول</b> أو <b>رفض</b>، والطالب هيوصله الإشعار فورًا وهو فاتح الموقع.</p>
+
+  <div id="loginView" class="login login-box" hidden>
+    <h2 style="margin-top:0;color:#0f3d32">دخول الإدارة</h2>
+    <label>البريد الإلكتروني</label>
+    <input id="emailInput" type="email" autocomplete="username" placeholder="admin@example.com">
+    <label>كلمة المرور</label>
+    <input id="passwordInput" type="password" autocomplete="current-password" placeholder="********">
+    <button id="loginBtn" class="btn-primary" style="width:100%">دخول</button>
+    <p class="hint" style="text-align:center;margin-top:10px">سجّل دخولك بحساب الأدمن اللي عملته (role = admin) في Supabase.</p>
+  </div>
+
+  <div id="adminView" hidden>
+    <div class="bar">
+      <button id="refreshBtn" class="btn-primary">تحديث القائمة</button>
+      <button id="notifyBtn" class="btn-light">تفعيل إشعارات المتصفح</button>
+      <span id="connState" class="hint">…</span>
+    </div>
+    <div class="tabs">
+      <button class="tab on" data-filter="pending">قيد الانتظار (<span id="cPending">0</span>)</button>
+      <button class="tab" data-filter="approved">مقبولون (<span id="cApproved">0</span>)</button>
+      <button class="tab" data-filter="rejected">مرفوضون (<span id="cRejected">0</span>)</button>
+      <button class="tab" data-filter="all">الكل (<span id="cAll">0</span>)</button>
+    </div>
+    <div id="listBox"></div>
+  </div>
+
+  <div id="msgBox"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="admin-notifications.js"></script>
 <script>
-(function(){
-  var B=window.BANK,A=B.Auth,root=document.getElementById("v");
-  var P=A.require();if(!P)return;
-  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-  document.getElementById("where").textContent=A.serverMode()?"الحسابات محفوظة على الخادم. متاحة لحساب المدير.":"الحسابات والنتائج على هذا الجهاز فقط. متاحة لحساب المدير.";
-  if(P.role!=="manager"){root.appendChild(el("div","card","الصفحة دي متاحة لحساب المدير فقط."));return}
-  var ALLM=B.MODS.map(function(m){return m.id}),cache=[];
-  function fail(e){root.appendChild(el("div","card",String(e)))}
-  function render(){
-    A.admin.list().then(function(list){
-      cache=list;root.innerHTML="";
-      var top=el("div","row");top.style.marginBottom="10px";
-      var ex=el("button","btn","تصدير النتائج (CSV)");ex.addEventListener("click",exportCsv);top.appendChild(el("span","sub",list.length+" حساب"));top.appendChild(ex);root.appendChild(top);
-      list.forEach(function(us){
-        var u=us.username,d=us.data,passed=ALLM.filter(function(m){return d.tests[m]&&d.tests[m].passed}).length;
-        var c=el("div","card"),r=el("div","row"),t=el("div");
-        t.appendChild(el("b","",us.name));t.appendChild(el("span","tag"+(us.role==="manager"?" ok":""),us.role==="manager"?"مدير":"متدرب"));
-        t.appendChild(el("div","sub","@"+u+" · اختبارات ناجحة: "+passed+" من "+ALLM.length+" · وحدات مقروءة: "+Object.keys(d.read).length));
-        r.appendChild(t);
-        var a=el("div"),rp=el("button","btn alt","إعادة تعيين كلمة السر");
-        rp.addEventListener("click",function(){
-          a.innerHTML="";var i=el("input");i.type="text";i.placeholder="كلمة سر جديدة (6+)";i.style.maxWidth="180px";i.setAttribute("dir","ltr");
-          var s=el("button","btn","حفظ"),m=el("div","sub");
-          s.addEventListener("click",function(){A.setPassword(u,i.value).then(function(){m.textContent="اتغيّرت. سلّمها للمستخدم وخليه يغيّرها بعد الدخول."},function(e){m.textContent=String(e)})});
-          a.appendChild(i);a.appendChild(document.createTextNode(" "));a.appendChild(s);a.appendChild(m);
-        });
-        a.appendChild(rp);
-        if(u!==P.username){
-          a.appendChild(document.createTextNode(" "));
-          var rb=el("button","btn alt",us.role==="manager"?"تحويل لمتدرب":"ترقية لمدير");
-          rb.addEventListener("click",function(){A.admin.setRole(u,us.role==="manager"?"student":"manager").then(render,fail)});a.appendChild(rb);
-          a.appendChild(document.createTextNode(" "));
-          var dl=el("button","btn alt","حذف");
-          dl.addEventListener("click",function(){if(dl.dataset.s){A.admin.remove(u).then(render,fail)}else{dl.dataset.s=1;dl.textContent="تأكيد الحذف"}});a.appendChild(dl);
-        }
-        r.appendChild(a);c.appendChild(r);root.appendChild(c);
-      });
-    },fail);
+(function () {
+  'use strict';
+
+  var sb = window.sb;
+  var currentFilter = 'pending';
+  var allRows = [];
+
+  var loginView   = document.getElementById('loginView');
+  var adminView   = document.getElementById('adminView');
+  var listBox     = document.getElementById('listBox');
+  var msgBox      = document.getElementById('msgBox');
+  var signOutBtn  = document.getElementById('signOutBtn');
+  var connState   = document.getElementById('connState');
+
+  function showMsg(text, isError) {
+    msgBox.innerHTML = '';
+    if (!text) return;
+    var d = document.createElement('div');
+    d.className = isError ? 'err' : 'empty';
+    d.style.marginTop = '16px';
+    d.textContent = text;
+    msgBox.appendChild(d);
   }
-  function exportCsv(){
-    var rows=[["username","name","role"].concat(ALLM.map(function(m){return m+"_best%"})).concat(["passed_count"])];
-    cache.forEach(function(us){var d=us.data;
-      rows.push([us.username,us.name,us.role].concat(ALLM.map(function(m){return d.tests[m]?d.tests[m].best:""})).concat([ALLM.filter(function(m){return d.tests[m]&&d.tests[m].passed}).length]))});
-    var csv="\ufeff"+rows.map(function(r){return r.map(function(x){return '"'+String(x).replace(/"/g,'""')+'"'}).join(",")}).join("\n");
-    var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="results.csv";document.body.appendChild(a);a.click();a.remove();
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
-  render();
+
+  function fmtDate(iso) {
+    try { return new Date(iso).toLocaleString('ar-EG'); } catch (e) { return iso || '—'; }
+  }
+
+  function setBusy(btn, busy, label) {
+    if (!btn) return;
+    btn.disabled = busy;
+    if (label) btn.textContent = label;
+  }
+
+  async function loadRows() {
+    connState.textContent = 'جاري تحميل الطلاب…';
+    allRows = await window.AcademyAdmin.listAll(sb);
+    updateCounts();
+    render();
+    connState.textContent = 'آخر تحديث: ' + new Date().toLocaleTimeString('ar-EG');
+  }
+
+  function updateCounts() {
+    var c = { pending: 0, approved: 0, rejected: 0 };
+    allRows.forEach(function (r) { if (c[r.status] != null) c[r.status]++; });
+    document.getElementById('cPending').textContent  = c.pending;
+    document.getElementById('cApproved').textContent = c.approved;
+    document.getElementById('cRejected').textContent = c.rejected;
+    document.getElementById('cAll').textContent      = allRows.length;
+  }
+
+  function badge(status) {
+    var labels = { pending: 'قيد الانتظار', approved: 'مقبول', rejected: 'مرفوض' };
+    return '<span class="badge b-' + esc(status) + '">' + (labels[status] || esc(status)) + '</span>';
+  }
+
+  function render() {
+    var rows = currentFilter === 'all'
+      ? allRows
+      : allRows.filter(function (r) { return r.status === currentFilter; });
+
+    if (!rows.length) {
+      listBox.innerHTML = '<div class="empty">لا يوجد طلاب في هذه القائمة حاليًا.</div>';
+      return;
+    }
+
+    var html = '<table><thead><tr>' +
+      '<th>الاسم</th><th>البريد</th><th>تاريخ التسجيل</th><th>الحالة</th><th>إجراء</th>' +
+      '</tr></thead><tbody>';
+
+    html += rows.map(function (r) {
+      var actions = '';
+      if (r.status === 'pending') {
+        actions =
+          '<button class="btn-ok act-approve" data-id="' + esc(r.id) + '">قبول</button>' +
+          '<button class="btn-no act-reject" data-id="' + esc(r.id) + '">رفض</button>';
+      } else if (r.status === 'rejected') {
+        actions = '<button class="btn-ok act-approve" data-id="' + esc(r.id) + '">قبول</button>';
+      } else if (r.status === 'approved') {
+        actions = '<button class="btn-no act-reject" data-id="' + esc(r.id) + '">رفض</button>';
+      }
+      return '<tr>' +
+        '<td>' + esc(r.full_name || '—') + '</td>' +
+        '<td dir="ltr" style="text-align:right">' + esc(r.email || '—') + '</td>' +
+        '<td>' + esc(fmtDate(r.created_at)) + '</td>' +
+        '<td>' + badge(r.status) + '</td>' +
+        '<td class="actions">' + actions + '</td>' +
+        '</tr>';
+    }).join('');
+
+    html += '</tbody></table>';
+    listBox.innerHTML = html;
+
+    listBox.querySelectorAll('.act-approve').forEach(function (btn) {
+      btn.addEventListener('click', function () { act(btn, 'approved'); });
+    });
+    listBox.querySelectorAll('.act-reject').forEach(function (btn) {
+      btn.addEventListener('click', function () { act(btn, 'rejected'); });
+    });
+  }
+
+  async function act(btn, status) {
+    var id = btn.getAttribute('data-id');
+    var oldText = btn.textContent;
+    setBusy(btn, true, 'جارٍ التنفيذ…');
+    try {
+      await window.AcademyAdmin.setStatus(sb, id, status);
+      window.AcademyAdmin.__toast && 0; // no-op guard
+      if (window.AcademyGuard && window.AcademyGuard.toast) {
+        window.AcademyGuard.toast(status === 'approved' ? 'تم قبول الطالب بنجاح.' : 'تم رفض الطالب.', status === 'approved' ? 'success' : 'error');
+      }
+      await loadRows();
+    } catch (e) {
+      console.error(e);
+      showMsg('حدث خطأ أثناء تنفيذ الإجراء: ' + (e.message || e), true);
+      setBusy(btn, false, oldText);
+    }
+  }
+
+  async function enterAdmin() {
+    loginView.hidden = true;
+    adminView.hidden = false;
+    signOutBtn.hidden = false;
+    showMsg('');
+    await loadRows();
+    window.AcademyAdmin.watchNewRegistrations(sb, function () { loadRows().catch(function () {}); });
+    // تحديث تلقائي احتياطي كل دقيقة لو الـ Realtime مش موصل
+    setInterval(function () { loadRows().catch(function () {}); }, 60000);
+  }
+
+  async function boot() {
+    if (!sb) {
+      showMsg('لم يتم ضبط اتصال Supabase. املأ بيانات المشروع في ملف supabase-config.js أولًا.', true);
+      return;
+    }
+
+    var sessionRes = await sb.auth.getSession();
+    var user = sessionRes.data && sessionRes.data.session && sessionRes.data.session.user;
+
+    if (!user) {
+      loginView.hidden = false;
+      adminView.hidden = true;
+      return;
+    }
+
+    // التحقق من صلاحية الأدمن
+    var profRes = await sb.from('profiles').select('role,status').eq('id', user.id).maybeSingle();
+    var prof = profRes.data;
+    if (!prof || prof.role !== 'admin' || prof.status !== 'approved') {
+      showMsg('الحساب الحالي ليس حساب إدارة. سجّل دخولك بحساب الأدمن (role = admin، status = approved).', true);
+      loginView.hidden = false;
+      signOutBtn.hidden = false;
+      return;
+    }
+
+    await enterAdmin();
+  }
+
+  document.getElementById('loginBtn').addEventListener('click', async function () {
+    var email = document.getElementById('emailInput').value.trim();
+    var pass  = document.getElementById('passwordInput').value;
+    var btn   = this;
+    if (!email || !pass) { showMsg('املأ البريد الإلكتروني وكلمة المرور.', true); return; }
+    setBusy(btn, true, 'جارٍ الدخول…');
+    try {
+      var res = await sb.auth.signInWithPassword({ email: email, password: pass });
+      if (res.error) throw res.error;
+      showMsg('');
+      await boot();
+    } catch (e) {
+      showMsg('فشل تسجيل الدخول: ' + (e.message || e), true);
+    } finally {
+      setBusy(btn, false, 'دخول');
+    }
+  });
+
+  signOutBtn.addEventListener('click', async function () {
+    try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+    window.location.reload();
+  });
+
+  document.getElementById('refreshBtn').addEventListener('click', function () {
+    loadRows().catch(function (e) { showMsg('خطأ في التحميل: ' + (e.message || e), true); });
+  });
+
+  document.getElementById('notifyBtn').addEventListener('click', async function () {
+    var perm = await window.AcademyAdmin.requestBrowserNotifications();
+    if (perm === 'granted') {
+      window.AcademyGuard.toast('تم تفعيل إشعارات المتصفح بنجاح.', 'success');
+    } else {
+      window.AcademyGuard.toast('لم يتم منح إذن الإشعارات. اسمح بها من إعدادات المتصفح.', 'error');
+    }
+  });
+
+  document.querySelectorAll('.tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('on'); });
+      tab.classList.add('on');
+      currentFilter = tab.getAttribute('data-filter');
+      render();
+    });
+  });
+
+  boot().catch(function (e) {
+    console.error(e);
+    showMsg('حدث خطأ: ' + (e.message || e), true);
+  });
 })();
 </script>
 </body>
