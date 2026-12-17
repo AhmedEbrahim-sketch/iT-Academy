@@ -105,4 +105,368 @@ var Q=[
 // ---------- m6 ----------
 ["m6","th",2,"طريقة تعطيل برامج بدء التشغيل غير الضرورية:",["Task Manager ثم Startup (أو من إعدادات التطبيقات)","حذف مجلد Windows","فصل الإنترنت"],"التعطيل من Startup بيسرّع الإقلاع."],
 ["m6","th",3,"مبدأ أقل الصلاحيات (Least Privilege):",["إعطاء المستخدم أقل صلاحيات تكفي لعمله فقط","إعطاء الجميع صلاحيات المسؤول","منع المستخدمين من فتح أي ملف"],"بيقلل الأخطاء والمخاطر الأمنية."],
-["m6","th",3,"UAC في ويندوز:",["بيطلب تأكيداً أو بيانات مسؤول عند العمليات الحساسة","برنامج مضاد للفيروسات","أداة لتسريع الجهاز"],"م
+["m6","th",3,"UAC في ويندوز:",["بيطلب تأكيداً أو بيانات مسؤول عند العمليات الحساسة","برنامج مضاد للفيروسات","أداة لتسريع الجهاز"],"ميزة أمان، متعطّلش."],
+["m6","th",2,"الحساب المحلي مقابل حساب Microsoft:",["المحلي مرتبط بالجهاز فقط، وMicrosoft مرتبط بالإنترنت ويسمح بالمزامنة","هم نفس الشيء","المحلي دائماً أسرع"],"الفرق في الربط والمزامنة."],
+["m6","pr",3,"شاشة زرقاء متكررة. من أين تبدأ لمعرفة السبب؟",["Event Viewer وكود الخطأ وآخر تغيير (تعريف أو تحديث)","أعمل فورمات فوراً","أغيّر الشاشة"],"السجلات وآخر تغيير هما أفضل بداية."],
+["m6","pr",3,"أعطال غريبة في النظام ويُشتبه تلف ملفاته. أمر شائع للفحص والإصلاح:",["sfc /scannow من موجه أوامر بصلاحيات مسؤول","format c:","ipconfig /renew فقط"],"sfc يفحص ملفات النظام."],
+["m6","pr",2,"موظف شايف مجلد مشترك لكن مش قادر يفتحه. أرجح سبب:",["صلاحيات المجلد لا تسمح له بالوصول","الراوتر بايظ","الرامات قليلة"],"المشكلة في الأذونات."],
+["m6","pr",3,"عملية بتستهلك القرص 100% باستمرار. قبل ما تنهيها:",["أحدد هي إيه (تحديث أو فهرسة أو برنامج مشبوه) من Task Manager أو Resource Monitor","أنهي أي عملية فوراً","أعمل Restart للراوتر"],"التشخيص أولاً لتجنب تعطيل شيء مهم."],
+// ---------- m7 ----------
+["m7","th",2,"وظيفة DHCP في الشبكة:",["توزيع عناوين IP وباقي الإعدادات على الأجهزة تلقائياً","ترجمة أسماء المواقع إلى عناوين IP","تشفير الاتصال بالإنترنت"],"DHCP يوزّع الإعدادات تلقائياً، أما الترجمة فهي DNS."],
+["m7","th",3,"جهاز A عنوانه 192.168.1.10 وجهاز B عنوانه 192.168.2.10، وقناع الشبكة لكل منهما 255.255.255.0. العلاقة بينهما:",["في شبكتين مختلفتين ويحتاجان راوتر للتواصل","في نفس الشبكة ويتواصلان مباشرة","لا يمكن أن يتواصلا أبداً"],"الرقم الثالث مختلف مع قناع /24، فهما شبكتان مختلفتان."],
+["m7","th",2,"الفرق الأساسي بين السويتش والراوتر:",["السويتش يوصّل الأجهزة داخل نفس الشبكة، والراوتر يوصّل بين شبكات مختلفة","السويتش للواي فاي فقط والراوتر للكابلات فقط","هما جهاز واحد باسمين"],"الراوتر هو اللي بيربط الشبكة المحلية بالإنترنت."],
+["m7","th",3,"البوابة الافتراضية (Default Gateway) هي:",["عنوان الراوتر اللي الجهاز يبعت له الحزم الموجهة خارج شبكته المحلية","عنوان الموقع اللي بتفتحه","رقم سرعة الإنترنت"],"أي وجهة خارج الشبكة المحلية تمر عبر البوابة."],
+["m7","pr",2,"ipconfig يعرض عنواناً يبدأ بـ 169.254. المعنى والخطوة الأولى:",["الجهاز لم يحصل على عنوان من DHCP، فأفحص الكابل أو الواي فاي وتشغيل DHCP في الراوتر","الإنترنت سريع جداً","كارت الشبكة احترق بالتأكيد"],"169.254 عنوان تلقائي بيظهر عند فشل الوصول لـ DHCP."],
+["m7","pr",3,"ping 8.8.8.8 بيرد، لكن ping google.com بيقول إنه مش لاقي المضيف. أرجح مشكلة:",["DNS (إعدادات أو خدمة ترجمة الأسماء)","كارت الشبكة تالف","الكابل مقطوع"],"الاتصال بالعنوان نجح، فالمشكلة في ترجمة الأسماء."],
+["m7","pr",3,"جهاز واحد فقط: ping لعنوان الراوتر (الـ Gateway) بيفشل، وباقي الأجهزة تعمل بشكل طبيعي. أرجح مكان العطل:",["اتصال الجهاز نفسه بالشبكة (كابل أو واي فاي أو كارت الشبكة أو إعدادات IP)","مزوّد خدمة الإنترنت","موقع الويب الخارجي"],"باقي الأجهزة شغالة، فالعطل محلي في هذا الجهاز."],
+["m7","pr",2,"الواي فاي ضعيف في ركن معين من المكتب فقط. تصرف مناسب:",["تحسين توزيع الإشارة: تغيير مكان الراوتر أو إضافة Access Point أو تغيير القناة","تغيير نظام تشغيل كل الأجهزة","عمل فورمات للراوتر فوراً"],"المشكلة في تغطية الإشارة، والحل بتحسين التوزيع."]
+];
+
+var SUPABASE_URL = "https://usmlabdizlxamijxnudr.supabase.co";
+var SUPABASE_ANON_KEY = "sb_publishable_WX6ru32Za1xgRsPcWENjqA_CBgt92KV";
+
+function shuffle(a){a=a.slice();for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1));var t=a[k];a[k]=a[j];a[j]=t}return a}
+function qs(mid){return Q.filter(function(x){return x[0]===mid})}
+function mod(id){return MODS.filter(function(m){return m.id===id})[0]}
+var LS={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}},del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
+function jp(s,d){try{var v=JSON.parse(s);return v==null?d:v}catch(e){return d}}
+
+function merge(a,b){
+  a=a||{};b=b||{};
+  var out={done:{},read:{},tests:{},exams:{},interviews:[],name:b.name||a.name||""};
+  ["done","read"].forEach(function(k){out[k]=Object.assign({},a[k]||{},b[k]||{})});
+  [a.tests||{},b.tests||{}].forEach(function(src){Object.keys(src).forEach(function(id){
+    var x=src[id],o=out.tests[id];
+    if(!o){out.tests[id]=Object.assign({},x)}
+    else{var win=(x.best||0)>=(o.best||0)?x:o;out.tests[id]=Object.assign({},o,x,{best:Math.max(o.best||0,x.best||0),passed:!!(o.passed||x.passed),th:win.th,pr:win.pr})}
+  })});
+  var seen={};(a.interviews||[]).concat(b.interviews||[]).forEach(function(r){if(r&&r.id&&!seen[r.id]){seen[r.id]=1;out.interviews.push(r)}});
+  out.interviews.sort(function(p,q){return p.id-q.id});
+  return out;
+}
+
+var sb=null;
+function hasSupabase(){
+  return !!(window.supabase && typeof window.supabase.createClient === "function" &&
+    SUPABASE_URL && SUPABASE_URL.indexOf("YOUR_SUPABASE_URL") === -1 &&
+    SUPABASE_ANON_KEY && SUPABASE_ANON_KEY.indexOf("YOUR_SUPABASE_ANON_KEY") === -1);
+}
+function client(){
+  if(!hasSupabase())return null;
+  if(!sb)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  return sb;
+}
+
+function normalizeStatus(st){
+  return (st||"pending").toString().trim().toLowerCase();
+}
+
+function statusBlockMessage(st){
+  if(normalizeStatus(st)==="rejected")return "تم رفض طلب انضمامك من قِبل الإدارة.";
+  return "حسابك قيد المراجعة، برجاء انتظار موافقة المدير قبل الدخول على المنصة.";
+}
+
+async function blockUnapprovedSession(st){
+  var msg=statusBlockMessage(st);
+  Auth.clear();
+  if(hasSupabase()){
+    try{await client().auth.signOut();}catch(e){}
+  }
+  var err=new Error(msg);
+  err.code="ACCOUNT_NOT_APPROVED";
+  err.status=normalizeStatus(st);
+  throw err;
+}
+
+function cacheUserSession(user,profileRow){
+  var email=(user&&user.email)||"";
+  var role=(profileRow&&profileRow.role)||"student";
+  var st=role==="manager"?"approved":normalizeStatus(profileRow&&profileRow.status);
+  var prof={
+    username:email,
+    email:email,
+    id:user.id,
+    name:(profileRow&&profileRow.full_name)||(user.user_metadata&&user.user_metadata.full_name)||email.split("@")[0]||"مستخدم",
+    role:role,
+    status:st
+  };
+  LS.set("acad_mode","supabase");
+  LS.set("acad_session",email);
+  LS.set("acad_profile",JSON.stringify(prof));
+  var merged=merge(Store.get(),(profileRow&&profileRow.progress)||{});
+  if(!merged.name)merged.name=prof.name;
+  Store.save(merged);
+  return prof;
+}
+
+async function fetchOrCreateProfile(user,fallbackName){
+  var c=client();
+  var res=await c.from("profiles").select("*").eq("id",user.id).maybeSingle();
+  if(res.error)throw new Error(res.error.message);
+  if(res.data)return res.data;
+  var insertPayload={
+    id:user.id,
+    email:user.email||"",
+    full_name:fallbackName||(user.user_metadata&&user.user_metadata.full_name)||"",
+    role:"student",
+    status:"pending",
+    progress:{}
+  };
+  var ins=await c.from("profiles").insert(insertPayload).select("*").maybeSingle();
+  if(ins.error)return insertPayload;
+  return ins.data||insertPayload;
+}
+
+var Auth={
+  serverMode:function(){return hasSupabase()||LS.get("acad_mode")==="server"||LS.get("acad_mode")==="supabase"},
+  detect:function(){
+    if(hasSupabase()){
+      LS.set("acad_mode","supabase");
+      var c=client();
+      return c.auth.getSession().then(async function(s){
+        var session=s&&s.data&&s.data.session;
+        if(session&&session.user){
+          try{
+            var pRow=await fetchOrCreateProfile(session.user);
+            var role=(pRow&&pRow.role)||"student";
+            var st=role==="manager"?"approved":normalizeStatus(pRow&&pRow.status);
+            if(st!=="approved"){
+              Auth.clear();
+              try{await c.auth.signOut();}catch(e){}
+              return {provider:"supabase",invite:false,blockedStatus:st};
+            }
+            cacheUserSession(session.user,pRow);
+          }catch(e){}
+        }
+        return {provider:"supabase",invite:false};
+      }).catch(function(){return {provider:"supabase",invite:false}});
+    }
+    var ctrl=typeof AbortController!=="undefined"?new AbortController():null,t=ctrl?setTimeout(function(){ctrl.abort()},3000):null;
+    return fetch("api/config",{cache:"no-store",signal:ctrl?ctrl.signal:undefined}).then(function(r){if(t)clearTimeout(t);return r.ok?r.json():null}).then(function(j){
+      if(j&&j.server){LS.set("acad_mode","server");return j}LS.set("acad_mode","local");return null}).catch(function(){LS.set("acad_mode","local");return null});
+  },
+  clear:function(){
+    var u=LS.get("acad_session");
+    LS.del("acad_token");LS.del("acad_profile");LS.del("acad_session");
+    if(u&&Auth.serverMode())LS.del("acad:u:"+u);
+  },
+  users:function(){return jp(LS.get("acad_users"),{})},
+  saveUsers:function(u){LS.set("acad_users",JSON.stringify(u))},
+  current:function(){return LS.get("acad_session")||""},
+  profile:function(){
+    if(hasSupabase()){
+      var p=jp(LS.get("acad_profile"),null);
+      if(!p||!p.email)return null;
+      var st=p.role==="manager"?"approved":normalizeStatus(p.status);
+      if(st!=="approved")return null;
+      return Object.assign({},p,{status:st});
+    }
+    if(LS.get("acad_mode")==="server"){var sp=jp(LS.get("acad_profile"),null);return(sp&&LS.get("acad_token"))?sp:null}
+    var u=Auth.users()[Auth.current()];return u?{username:Auth.current(),name:u.name,role:u.role,status:u.status||"approved"}:null},
+  require:function(){var p=Auth.profile();if(!p){location.replace("login.html");return null}return p},
+  logout:function(){
+    var go=function(){Auth.clear();location.replace("login.html")};
+    if(hasSupabase()){client().auth.signOut().then(go,go);return}
+    if(LS.get("acad_mode")==="server"){Auth.api("logout",{method:"POST",noRedirect:true}).then(go,go)}else go();
+  },
+  ok:function(){return hasSupabase()||LS.get("acad_mode")==="server"||!!(window.crypto&&crypto.subtle)},
+  b64:function(buf){return btoa(String.fromCharCode.apply(null,new Uint8Array(buf)))},
+  unb64:function(t){return Uint8Array.from(atob(t),function(c){return c.charCodeAt(0)})},
+  hash:function(pw,salt){
+    return crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]).then(function(k){
+      return crypto.subtle.deriveBits({name:"PBKDF2",salt:salt,iterations:150000,hash:"SHA-256"},k,256)}).then(Auth.b64)
+  },
+  validEmail:function(em){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)},
+  register:function(email,name,pw){
+    email=(email||"").trim().toLowerCase();name=(name||"").trim();
+    if(!Auth.validEmail(email))return Promise.reject("اكتب بريد إلكتروني صحيح.");
+    if(!name)return Promise.reject("اكتب اسمك الكامل.");
+    if((pw||"").length<6)return Promise.reject("كلمة السر لازم تكون 6 أحرف على الأقل.");
+    if(hasSupabase()){
+      return client().auth.signUp({
+        email:email,
+        password:pw,
+        options:{data:{full_name:name}}
+      }).then(async function(res){
+        if(res.error)throw new Error(res.error.message||"تعذر إنشاء الحساب.");
+        if(res.data&&res.data.session&&res.data.user){
+          var pRow=await fetchOrCreateProfile(res.data.user,name);
+          var role=(pRow&&pRow.role)||"student";
+          var st=role==="manager"?"approved":normalizeStatus(pRow&&pRow.status);
+          if(st!=="approved"){
+            Auth.clear();
+            try{await client().auth.signOut();}catch(e){}
+            return {role:role,status:st,needsConfirm:false,pendingApproval:true,message:statusBlockMessage(st)};
+          }
+          var prof=cacheUserSession(res.data.user,pRow);
+          return {role:prof.role,status:prof.status,needsConfirm:false};
+        }
+        return {role:"student",status:"pending",needsConfirm:true};
+      });
+    }
+    var us=Auth.users();if(us[email])return Promise.reject("البريد الإلكتروني ده مسجل بالفعل.");
+    var salt=crypto.getRandomValues(new Uint8Array(16));
+    return Auth.hash(pw,salt).then(function(h){
+      var first=Object.keys(us).length===0;
+      us[email]={name:name,role:first?"manager":"student",status:"approved",salt:Auth.b64(salt),hash:h,created:new Date().toISOString()};
+      Auth.saveUsers(us);
+      LS.set("acad_session",email);
+      return {role:us[email].role,status:us[email].status,needsConfirm:false};
+    });
+  },
+  login:function(email,pw){
+    email=(email||"").trim().toLowerCase();
+    if(!Auth.validEmail(email))return Promise.reject("اكتب بريد إلكتروني صحيح.");
+    if(hasSupabase()){
+      return client().auth.signInWithPassword({email:email,password:pw||""}).then(async function(res){
+        if(res.error)return false;
+        var pRow=await fetchOrCreateProfile(res.data.user);
+        var role=(pRow&&pRow.role)||"student";
+        var st=role==="manager"?"approved":normalizeStatus(pRow&&pRow.status);
+        if(st!=="approved"){
+          await blockUnapprovedSession(st);
+        }
+        cacheUserSession(res.data.user,pRow);
+        return true;
+      });
+    }
+    var u=Auth.users()[email];if(!u)return Promise.resolve(false);
+    var stLocal=u.role==="manager"?"approved":normalizeStatus(u.status);
+    if(stLocal!=="approved")return Promise.reject(statusBlockMessage(stLocal));
+    return Auth.hash(pw||"",Auth.unb64(u.salt)).then(function(h){if(h!==u.hash)return false;LS.set("acad_session",email);return true});
+  },
+  setPassword:function(username,pw){
+    if((pw||"").length<6)return Promise.reject("كلمة السر لازم تكون 6 أحرف على الأقل.");
+    if(hasSupabase())return Promise.reject("تغيير كلمة سر مستخدم آخر من لوحة الإدارة يتطلب إعداد صلاحية إدارية على Supabase.");
+    var us=Auth.users();if(!us[username])return Promise.reject("الحساب غير موجود.");
+    var salt=crypto.getRandomValues(new Uint8Array(16));
+    return Auth.hash(pw,salt).then(function(h){us[username].salt=Auth.b64(salt);us[username].hash=h;Auth.saveUsers(us)});
+  },
+  changePassword:function(oldp,newp){
+    if((newp||"").length<6)return Promise.reject("كلمة السر لازم تكون 6 أحرف على الأقل.");
+    if(hasSupabase()){
+      return client().auth.updateUser({password:newp}).then(function(res){
+        if(res.error)throw new Error(res.error.message||"تعذر تغيير كلمة السر.");
+      });
+    }
+    var me=Auth.current();var us=Auth.users(),u=us[me];
+    return Auth.hash(oldp||"",Auth.unb64(u.salt)).then(function(h){
+      if(h!==u.hash)return Promise.reject("كلمة السر الحالية غير صحيحة.");
+      var salt=crypto.getRandomValues(new Uint8Array(16));return Auth.hash(newp,salt).then(function(h2){u.salt=Auth.b64(salt);u.hash=h2;Auth.saveUsers(us)})});
+  },
+  dataOf:function(username){var m=jp(LS.get("acad:u:"+username),{});m.read=m.read||{};m.tests=m.tests||{};m.done=m.done||{};m.interviews=m.interviews||[];return m},
+  admin:{
+    list:function(){
+      if(hasSupabase()){
+        return client().from("profiles").select("*").then(function(res){
+          if(res.error)throw new Error(res.error.message);
+          return (res.data||[]).map(function(row){
+            var d=merge({},row.progress||{});
+            var role=row.role||"student";
+            var st=role==="manager"?"approved":normalizeStatus(row.status);
+            return {
+              id:row.id,
+              username:row.email||row.id,
+              name:row.full_name||row.email||"مستخدم",
+              role:role,
+              status:st,
+              data:d
+            };
+          });
+        });
+      }
+      var us=Auth.users();return Promise.resolve(Object.keys(us).map(function(k){return {username:k,name:us[k].name,role:us[k].role,status:us[k].status||"approved",data:Auth.dataOf(k)}}));
+    },
+    setStatus:function(u,nextStatus,id){
+      var st=normalizeStatus(nextStatus);
+      if(["pending","approved","rejected"].indexOf(st)===-1)return Promise.reject("حالة غير صالحة.");
+      if(hasSupabase()){
+        var q=client().from("profiles").update({status:st,updated_at:new Date().toISOString()});
+        if(id)q=q.eq("id",id);
+        else q=q.eq("email",u);
+        return q.then(function(res){
+          if(res.error)throw new Error(res.error.message);
+        });
+      }
+      var us=Auth.users();if(us[u])us[u].status=st;Auth.saveUsers(us);return Promise.resolve();
+    },
+    remove:function(u){
+      if(hasSupabase())return Promise.reject("حذف حساب من auth.users يتطلب صلاحية إدارية من لوحة Supabase.");
+      var us=Auth.users();delete us[u];Auth.saveUsers(us);LS.del("acad:u:"+u);return Promise.resolve();
+    },
+    setRole:function(u,role){
+      if(hasSupabase()){
+        var patch={role:role,updated_at:new Date().toISOString()};
+        if(role==="manager")patch.status="approved";
+        return client().from("profiles").update(patch).eq("email",u).then(function(res){
+          if(res.error)throw new Error(res.error.message);
+        });
+      }
+      var us=Auth.users();if(us[u])us[u].role=role;Auth.saveUsers(us);return Promise.resolve();
+    }
+  }
+};
+
+var pushT=null;
+var Store={
+  key:function(){return "acad:u:"+Auth.current()},
+  get:function(){var m=jp(LS.get(Store.key()),{});
+    m.done=m.done||{};m.exams=m.exams||{};m.read=m.read||{};m.tests=m.tests||{};m.interviews=m.interviews||[];m.name=m.name||"";return m},
+  save:function(m){LS.set(Store.key(),JSON.stringify(m))},
+  update:function(fn){var m=Store.get();fn(m);Store.save(m);Store.schedulePush();return m},
+  schedulePush:function(){if(!hasSupabase())return;clearTimeout(pushT);pushT=setTimeout(Store.push,600)},
+  push:function(){
+    if(!hasSupabase())return Promise.resolve();
+    return client().auth.getSession().then(async function(s){
+      var session=s&&s.data&&s.data.session;
+      if(!session||!session.user)return;
+      var cur=Store.get();
+      var cachedProf=jp(LS.get("acad_profile"),null);
+      var row={
+        id:session.user.id,
+        email:session.user.email||"",
+        full_name:cur.name||(session.user.user_metadata&&session.user.user_metadata.full_name)||"",
+        progress:cur,
+        updated_at:new Date().toISOString()
+      };
+      if(cachedProf&&cachedProf.status)row.status=cachedProf.status;
+      var res=await client().from("profiles").upsert(row,{onConflict:"id"}).select("*").maybeSingle();
+      if(!res.error&&res.data){
+        var merged=merge(cur,res.data.progress||{});
+        if(res.data.full_name)merged.name=res.data.full_name;
+        Store.save(merged);
+        if(cachedProf&&res.data.status){
+          cachedProf.status=res.data.status;
+          LS.set("acad_profile",JSON.stringify(cachedProf));
+        }
+      }
+    }).catch(function(){});
+  },
+  pull:function(){
+    if(!hasSupabase())return Promise.resolve(false);
+    return client().auth.getSession().then(async function(s){
+      var session=s&&s.data&&s.data.session;
+      if(!session||!session.user)return false;
+      var pRow=await fetchOrCreateProfile(session.user);
+      var role=(pRow&&pRow.role)||"student";
+      var st=role==="manager"?"approved":normalizeStatus(pRow&&pRow.status);
+      if(st!=="approved"){
+        Auth.clear();
+        try{await client().auth.signOut();}catch(e){}
+        return false;
+      }
+      cacheUserSession(session.user,pRow);
+      return true;
+    }).catch(function(){return false});
+  }
+};
+
+window.addEventListener("pagehide",function(){if(pushT){clearTimeout(pushT);pushT=null;Store.push()}});
+window.BANK={MODS:MODS,Q:Q,shuffle:shuffle,qs:qs,mod:mod,Store:Store,Auth:Auth,merge:merge,SCEN:{},TICKETS:[],
+  VERSION:"9.2-supabase",
+  CHANGELOG:[
+    {v:"9.2-supabase",items:["ربط الحسابات والملف الشخصي والتقدم سحابياً عبر Supabase","تسجيل الدخول بالبريد الإلكتروني ومزامنة التقدم عبر جميع الأجهزة"]},
+    {v:"9.1",items:["وحدة البريد الإلكتروني وسيرفر الميل","وحدة السوفتوير والبرامج وأعطالها","محاكاة التذاكر الفنية (طابور من 6 تذاكر)"]},
+    {v:"9",items:["وحدات التأسيس: الكمبيوتر من الصفر وخريطة ICDL وA+","صورة الأكاديمية والاسم","دعم الدخول الحقيقي بخادم (اختياري)"]}
+  ]};
+})();
