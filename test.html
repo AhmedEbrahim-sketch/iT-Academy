@@ -8,19 +8,7 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<main>
-  <a class="back" href="index.html#courses">← العودة للمنصة</a>
-  <h1 id="title">اختبار الوحدة</h1>
-  <p class="sub" id="sub"></p>
-  <div id="gate" class="card hide"></div>
-  <div id="quiz" class="hide">
-    <div class="bar"><i id="fill" style="width:0"></i></div>
-    <div class="meta"><span id="prog"></span><span>النجاح من 70%</span></div>
-    <div class="card"><h2 id="qt"></h2><div class="opts" id="opts"></div>
-      <div style="margin-top:12px"><button class="btn" id="next" disabled>التالي</button></div></div>
-  </div>
-  <div id="result" class="card hide"></div>
-</main>
+<main id="m"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="bank.js"></script>
 <script src="content2.js"></script>
@@ -28,52 +16,222 @@
 <script src="content4.js"></script>
 <script>
 (function(){
-  var B=window.BANK;if(!B.Auth.require())return;var $=function(x){return document.getElementById(x)},id=(location.hash||"").slice(1),mod=B.mod(id);
-  if(!mod){$("gate").classList.remove("hide");$("gate").textContent="الوحدة غير موجودة. ارجع للمنصة.";return}
-  $("title").textContent="اختبار: "+mod.title;
-  if(!B.Store.get().read[id]){
-    $("gate").classList.remove("hide");
-    $("gate").innerHTML='<h2>اقرأ الوحدة الأول</h2><p class="sub">الاختبار بيفتح بعد مذاكرة الوحدة.</p><a class="btn" href="study.html#'+id+'">اذهب للمذاكرة</a>';
+  var B = window.BANK;
+  if (!B || !B.Auth || !B.Auth.require()) return;
+
+  var hashId = (location.hash || "").replace(/^#/, "").trim();
+  var queryId = (new URLSearchParams(location.search).get("mod") || "").trim();
+  var queryLevel = (new URLSearchParams(location.search).get("level") || "").trim();
+  var id = hashId || queryId;
+  var mod = B.mod(id);
+  var root = document.getElementById("m");
+
+  function el(t, c, x){
+    var e = document.createElement(t);
+    if (c) e.className = c;
+    if (x != null) e.textContent = x;
+    return e;
+  }
+
+  root.appendChild(Object.assign(el("a", "back", "← العودة للمنصة"), { href: "index.html#courses" }));
+
+  if (!mod) {
+    root.appendChild(el("div", "card", "الوحدة غير موجودة. ارجع للمنصة واختر وحدة من الكورس."));
     return;
   }
-  var Q=B.shuffle(B.qs(id)),total=Q.length,i=0,sel=-1,order=[],log=[];
-  $("sub").textContent=total+" أسئلة، بعضها نظري وبعضها عملي. اختار الإجابة الأنسب، والنتيجة بتظهر في الآخر.";
-  function show(){
-    var q=Q[i];sel=-1;$("quiz").classList.remove("hide");
-    $("qt").textContent=(i+1)+". "+q[3];
-    $("prog").textContent="السؤال "+(i+1)+" من "+total+" ("+(q[1]==="th"?"نظري":"عملي")+")";
-    $("fill").style.width=(i/total*100)+"%";
-    $("next").disabled=true;$("next").textContent=i===total-1?"إنهاء الاختبار":"التالي";
-    order=B.shuffle(q[4].map(function(t,k){return {t:t,ok:k===0}}));
-    var w=$("opts");w.innerHTML="";
-    order.forEach(function(o,k){
-      var b=document.createElement("button");b.className="opt";b.textContent=o.t;
-      b.addEventListener("click",function(){sel=k;[].forEach.call(w.children,function(x,j){x.classList.toggle("sel",j===k)});$("next").disabled=false});
-      w.appendChild(b);
-    });
-  }
-  $("next").addEventListener("click",function(){
-    var q=Q[i],ok=order[sel].ok;log.push({q:q,ok:ok});
-    if(i===total-1){finish();return}
-    i++;show();
+
+  root.appendChild(el("h1", "", "اختبار: " + mod.title));
+  root.appendChild(el("p", "sub", "اختر مستوى الصعوبة واضغط بدء أو توليد أسئلة جديدة، ثم أجب على الأسئلة وأرسل الاختبار."));
+
+  var levelBar = el("div", "card");
+  levelBar.appendChild(el("h2", "", "مستوى الصعوبة وجلسة الأسئلة"));
+
+  var controlsRow = el("div", "row");
+  controlsRow.style.gap = "8px";
+
+  var levelSelect = document.createElement("select");
+  levelSelect.className = "btn alt";
+  [
+    { v: "all", t: "كل المستويات (متوازن)" },
+    { v: "1", t: "مستوى 1 · أساسي ومباشر" },
+    { v: "2", t: "مستوى 2 · تطبيقي" },
+    { v: "3", t: "مستوى 3 · تشخيصي متقدم" }
+  ].forEach(function(item){
+    var opt = document.createElement("option");
+    opt.value = item.v;
+    opt.textContent = item.t;
+    levelSelect.appendChild(opt);
   });
-  function finish(){
-    var th=[0,0],pr=[0,0],sc=0;
-    log.forEach(function(x){var a=x.q[1]==="th"?th:pr;a[1]++;if(x.ok){a[0]++;sc++}});
-    var pct=Math.round(sc/total*100),pass=pct>=70;
-    B.Store.update(function(m){var o=m.tests[id]||{best:0,passed:false};m.tests[id]={best:Math.max(o.best||0,pct),passed:!!(o.passed||pass),last:pct,th:Math.round(th[0]/Math.max(th[1],1)*100),pr:Math.round(pr[0]/Math.max(pr[1],1)*100)}});
-    $("quiz").classList.add("hide");
-    var r=$("result");r.classList.remove("hide");r.style.borderColor=pass?"var(--ok)":"var(--bad)";r.style.textAlign="center";
-    var wrong=log.filter(function(x){return !x.ok});
-    r.innerHTML='<h2>'+(pass?"مبروك، اجتزت اختبار الوحدة":"محتاج مراجعة قبل ما تعيد")+'</h2><div class="big"></div><p class="sub"></p><p><a class="btn" href="index.html#courses">الكورسات</a> <a class="btn alt" href="study.html#'+id+'">راجع الوحدة</a> <button class="btn alt" id="retry">أعد الاختبار</button></p><div class="rev" style="text-align:right"><h2>مراجعة الأخطاء</h2></div>';
-    r.querySelector(".big").textContent=pct+"%";
-    r.querySelector(".sub").textContent=sc+" من "+total+" · النظري "+th[0]+"/"+th[1]+" · العملي "+pr[0]+"/"+pr[1];
-    var rev=r.querySelector(".rev");
-    if(!wrong.length){var p=document.createElement("p");p.className="sub";p.textContent="مفيش أخطاء. ممتاز.";rev.appendChild(p)}
-    wrong.forEach(function(x){var d=document.createElement("div");d.className="it";var b=document.createElement("b");b.textContent=x.q[3];var s=document.createElement("div");s.className="sub";s.style.margin="4px 0 0";s.textContent="الصح: "+x.q[4][0]+" — "+x.q[5];d.appendChild(b);d.appendChild(s);rev.appendChild(d)});
-    document.getElementById("retry").addEventListener("click",function(){Q=B.shuffle(B.qs(id));i=0;log=[];r.classList.add("hide");show()});
+
+  if (["all", "1", "2", "3"].indexOf(queryLevel) !== -1) {
+    levelSelect.value = queryLevel;
   }
-  show();
+
+  var regenBtn = el("button", "btn alt", "توليد مجموعة أسئلة جديدة");
+  regenBtn.type = "button";
+
+  controlsRow.appendChild(levelSelect);
+  controlsRow.appendChild(regenBtn);
+  levelBar.appendChild(controlsRow);
+  root.appendChild(levelBar);
+
+  var quizWrap = el("div");
+  root.appendChild(quizWrap);
+
+  var resultBox = el("div", "card hide");
+  root.appendChild(resultBox);
+
+  var levelLabels = {
+    1: "مستوى 1 · أساسي",
+    2: "مستوى 2 · تطبيقي",
+    3: "مستوى 3 · تشخيصي"
+  };
+
+  function buildQuiz(){
+    quizWrap.innerHTML = "";
+    resultBox.classList.add("hide");
+    resultBox.innerHTML = "";
+
+    var lv = levelSelect.value || "all";
+    var questions = (typeof B.pickQuestions === "function")
+      ? B.pickQuestions(mod.id, 6, lv)
+      : ((typeof B.qs === "function" ? B.qs(mod.id) : []).slice(0, 6));
+
+    if (!questions || !questions.length) {
+      quizWrap.appendChild(el("div", "card", "لا توجد أسئلة متاحة لهذه الوحدة حالياً."));
+      return;
+    }
+
+    var form = document.createElement("form");
+    var selections = {};
+
+    questions.forEach(function(qItem, idx){
+      var qType = qItem[1] === "pr" ? "عملي / تشخيص" : "نظري / مفاهيم";
+      var qLv = levelLabels[qItem[2]] || ("مستوى " + (qItem[2] || 2));
+      var promptText = qItem[3] || "";
+      var correctText = (qItem[4] && qItem[4][0]) || "";
+      var explainText = qItem[5] || "";
+      var opts = (typeof B.shuffle === "function") ? B.shuffle(qItem[4] || []) : (qItem[4] || []).slice();
+
+      var card = el("div", "card");
+      card.appendChild(el("p", "sub", "سؤال " + (idx + 1) + " من " + questions.length + " · " + qLv + " · " + qType));
+      card.appendChild(el("h3", "", promptText));
+
+      var list = el("div");
+      list.style.display = "flex";
+      list.style.flexDirection = "column";
+      list.style.gap = "8px";
+      list.style.marginTop = "10px";
+
+      opts.forEach(function(choiceText, cIdx){
+        var lbl = document.createElement("label");
+        lbl.style.display = "flex";
+        lbl.style.alignItems = "center";
+        lbl.style.gap = "8px";
+        lbl.style.cursor = "pointer";
+
+        var radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = "q_" + idx;
+        radio.value = choiceText;
+        radio.id = "q_" + idx + "_" + cIdx;
+        radio.addEventListener("change", function(){
+          selections[idx] = choiceText;
+        });
+
+        var span = document.createElement("span");
+        span.textContent = choiceText;
+
+        lbl.appendChild(radio);
+        lbl.appendChild(span);
+        list.appendChild(lbl);
+      });
+
+      card.appendChild(list);
+
+      var fb = el("div", "sub hide");
+      fb.style.marginTop = "10px";
+      fb.dataset.correct = correctText;
+      fb.dataset.explain = explainText;
+      fb.dataset.qIndex = String(idx);
+      card.appendChild(fb);
+
+      form.appendChild(card);
+    });
+
+    var submitRow = el("div", "row");
+    var submitBtn = el("button", "btn", "إرسال الاختبار وعرض النتيجة");
+    submitBtn.type = "submit";
+    var backStudy = Object.assign(el("a", "btn alt", "العودة لشرح الوحدة"), { href: "study.html#" + encodeURIComponent(mod.id) });
+
+    submitRow.appendChild(submitBtn);
+    submitRow.appendChild(backStudy);
+    form.appendChild(submitRow);
+
+    form.addEventListener("submit", function(ev){
+      ev.preventDefault();
+
+      var total = questions.length;
+      var correctCount = 0;
+      var thTotal = 0, thOk = 0;
+      var prTotal = 0, prOk = 0;
+
+      questions.forEach(function(qItem, idx){
+        var isPr = qItem[1] === "pr";
+        if (isPr) prTotal++; else thTotal++;
+
+        var chosen = selections[idx] || "";
+        var right = (qItem[4] && qItem[4][0]) || "";
+        var ok = chosen === right;
+        if (ok) {
+          correctCount++;
+          if (isPr) prOk++; else thOk++;
+        }
+
+        var fb = form.querySelector('[data-q-index="' + idx + '"]');
+        if (fb) {
+          fb.classList.remove("hide");
+          fb.innerHTML =
+            "<strong>" + (ok ? "إجابة صحيحة ✓" : "الإجابة الصحيحة: " + right) + "</strong>" +
+            (qItem[5] ? "<div style='margin-top:4px'>" + qItem[5] + "</div>" : "");
+        }
+      });
+
+      var scorePct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+      var passed = scorePct >= 60;
+
+      if (B.Store && typeof B.Store.update === "function") {
+        B.Store.update(function(m){
+          m.tests = m.tests || {};
+          m.done = m.done || {};
+          var prev = m.tests[mod.id] || {};
+          var bestScore = Math.max(prev.best || 0, scorePct);
+          var isPassed = Boolean(prev.passed || passed);
+          m.tests[mod.id] = Object.assign({}, prev, {
+            last: scorePct,
+            best: bestScore,
+            passed: isPassed,
+            th: thTotal > 0 ? Math.round((thOk / thTotal) * 100) : (prev.th || 0),
+            pr: prTotal > 0 ? Math.round((prOk / prTotal) * 100) : (prev.pr || 0)
+          });
+          if (isPassed) {
+            m.done[mod.id] = true;
+          }
+        });
+      }
+
+      resultBox.classList.remove("hide");
+      resultBox.innerHTML = "";
+      resultBox.appendChild(el("h2", "", "نتيجتك: " + scorePct + "% (" + correctCount + " من " + total + ")"));
+      resultBox.appendChild(el("p", "sub", passed ? "ناجح في هذه المحاولة! تم حفظ نتيجتك وتحديث تقدمك." : "تحتاج لمراجعة الشرح والمحاولة مرة أخرى للوصول لـ 60% فأعلى."));
+    });
+
+    quizWrap.appendChild(form);
+  }
+
+  levelSelect.addEventListener("change", buildQuiz);
+  regenBtn.addEventListener("click", buildQuiz);
+  buildQuiz();
 })();
 </script>
 </body>

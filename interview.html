@@ -4,16 +4,66 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f5a4a">
-<title>وضع المقابلة: تقييم مرشح</title>
+<title>محاكاة وتقييم المقابلات الفنية</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="stylesheet" href="app.css">
+<style>
+  .row-gap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .q-card{margin-top:12px}
+  .meta-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .tag-pill{font-size:.82rem;padding:3px 9px;border-radius:999px;background:rgba(15,90,74,.14);font-weight:600}
+  .rubric-box{margin-top:12px;padding:12px;border-radius:10px;border:1px dashed rgba(15,90,74,.38)}
+  .score-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .score-btn{border:1px solid rgba(15,90,74,.3);background:transparent;color:inherit;padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+  .score-btn.active{background:#0f5a4a;color:#fff;border-color:#0f5a4a}
+  .hide{display:none!important}
+</style>
 </head>
 <body>
-<main>
-  <a class="back noprint" href="index.html">← العودة للمنصة</a>
-  <h1>وضع المقابلة: تقييم مرشح</h1>
-  <p class="sub noprint">اختبار قصير يقيس الخبرة النظرية والعملية لمرشح جديد، وبيطلع تقرير بالمستوى ونقاط القوة والضعف.</p>
-  <div id="v"></div>
+<header class="top">
+  <div class="wrap row">
+    <div>
+      <strong>محاكاة وتقييم المقابلات الفنية</strong>
+      <div class="sub" id="intUserInfo"></div>
+    </div>
+    <div class="row-gap">
+      <a class="btn alt" href="index.html">← العودة للمنصة</a>
+      <a class="btn alt hide" id="intAdminLink" href="admin.html">إدارة الحسابات</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <h1>وضع المقابلة الفنية (بالمستويات الثلاثة)</h1>
+    <p class="sub">اختر الوحدة ومستوى الصعوبة (1 أساسي / 2 تطبيقي / 3 تشخيصي متقدم)، ودرّب نفسك أو قيّم إجابات المرشح مع عرض النموذج المثالي والتفسير.</p>
+
+    <div class="row-gap" style="margin-top:12px">
+      <select class="btn alt" id="intModSelect"></select>
+      <select class="btn alt" id="intLevelSelect">
+        <option value="all">كل المستويات (متوازن)</option>
+        <option value="1">مستوى 1 · أساسي ومباشر</option>
+        <option value="2">مستوى 2 · تطبيقي</option>
+        <option value="3">مستوى 3 · تشخيصي متقدم</option>
+      </select>
+      <input class="btn alt" id="intCandidateName" type="text" placeholder="اسم المرشح / المتدرب (اختياري)">
+      <button class="btn" id="intNewSetBtn" type="button">توليد مجموعة جديدة</button>
+    </div>
+
+    <div class="row-gap" style="margin-top:12px;justify-content:space-between">
+      <div class="sub" id="intSummaryText">0 أسئلة</div>
+      <div class="row-gap">
+        <button class="btn alt" id="intRevealAllBtn" type="button">إظهار كل الإجابات النموذجية</button>
+        <button class="btn" id="intSaveEvalBtn" type="button">حفظ التقييم في السجل</button>
+      </div>
+    </div>
+
+    <div class="rubric-box hide" id="intSavedNotice"></div>
+  </section>
+
+  <section id="intQuestionsList"></section>
 </main>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="bank.js"></script>
 <script src="content2.js"></script>
@@ -21,150 +71,191 @@
 <script src="content4.js"></script>
 <script>
 (function(){
-  var B=window.BANK,root=document.getElementById("v"),timer=null;
-  var P=B.Auth.require();if(!P)return;
-  if(P.role!=="manager"){root.textContent="وضع المقابلة متاح لحساب المدير فقط. سجّل الدخول بحساب مدير.";return}
-  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-  function clear(){root.innerHTML="";if(timer){clearInterval(timer);timer=null}}
-  function fmt(s){var m=Math.floor(s/60),r=s%60;return m+":"+(r<10?"0":"")+r}
-  function level(p){return p>=85?"خبير":p>=65?"متقدم":p>=40?"متوسط":"مبتدئ"}
-  var LV={"مبتدئ":"معلوماته الأساسية محدودة. يحتاج تدريب على أساسيات الهاردوير والتشخيص قبل ما يتعامل مع الأعطال باستقلال.",
-    "متوسط":"يعرف الأساسيات ويتعامل مع الأعطال الشائعة، ومحتاج إشراف أو توجيه في الحالات المعقدة.",
-    "متقدم":"خبرة جيدة، ويقدر يشخّص ويحل أغلب الأعطال باستقلالية.",
-    "خبير":"مستوى مرتفع في أغلب المحاور. يصلح للحالات المعقدة، ويُنصح بتأكيد ذلك في المقابلة الشخصية."};
+  var B = window.BANK;
+  if (!B || !B.Auth || typeof B.Auth.require !== "function") return;
+  var me = B.Auth.require();
+  if (!me) return;
 
-  // ---------- شاشة البداية ----------
-  function setup(){
-    clear();
-    var c=el("div","card");
-    c.appendChild(el("label","","اسم المرشح"));var n=el("input");n.type="text";n.placeholder="الاسم";n.setAttribute("aria-label","اسم المرشح");c.appendChild(n);
-    c.appendChild(el("label","","الوظيفة المتقدم لها"));
-    var p=el("select");["فني دعم فني","فني صيانة هاردوير","موظف Help Desk"].forEach(function(t){var o=el("option","",t);o.value=t;p.appendChild(o)});c.appendChild(p);
-    c.appendChild(el("label","","المحاور المطلوب تقييمها"));
-    var TRK=[["hw","الهاردوير"],["os","أنظمة التشغيل والأوامر"],["net","الشبكات"],["srv","السيرفرات"],["fund","التأسيس وأساسيات الكمبيوتر (ICDL)"]],ck={};
-    var tw=el("div");TRK.forEach(function(t){var lb=el("label");lb.style.cssText="display:inline-flex;gap:6px;align-items:center;margin:4px 14px 4px 0;font-weight:400";var i=el("input");i.type="checkbox";i.checked=(t[0]!=="fund");ck[t[0]]=i;lb.appendChild(i);lb.appendChild(document.createTextNode(t[1]));tw.appendChild(lb);i.addEventListener("change",upd)});c.appendChild(tw);
-    c.appendChild(el("label","","عدد الأسئلة لكل وحدة"));
-    var l=el("select");[["2","سؤالان (نظري وعملي)"],["4","أربعة أسئلة"]].forEach(function(a){var o=el("option","",a[1]);o.value=a[0];l.appendChild(o)});l.value="2";c.appendChild(l);
-    var tot=el("p","sub");c.appendChild(tot);
-    function sel(){return B.MODS.filter(function(m){return ck[m.track]&&ck[m.track].checked})}
-    function upd(){var k=sel().length*parseInt(l.value,10);tot.textContent="إجمالي الأسئلة: "+k+" (حوالي "+Math.max(1,Math.round(k*0.75))+" دقيقة)"}
-    l.addEventListener("change",upd);upd();
-    c.appendChild(el("p","sub","الأسئلة نص نظرية ونص عملية من الوحدات اللي تختارها، وبدون عرض الصح أو الغلط أثناء الاختبار."));
-    var go=el("button","btn","ابدأ المقابلة");
-    go.addEventListener("click",function(){
-      if(!n.value.trim()){n.focus();n.style.borderColor="var(--bad)";return}
-      var ms=sel();if(!ms.length){tot.textContent="اختار محور واحد على الأقل.";return}
-      start(n.value.trim(),p.value,parseInt(l.value,10),ms);
-    });
-    c.appendChild(go);root.appendChild(c);
-    var w=el("div","card");w.appendChild(el("h3","","تنبيه مهم"));
-    w.appendChild(el("p","sub","الأسئلة مخزنة داخل الصفحة نفسها، فالأنسب إجراء المقابلة على جهازك وتحت إشرافك. النتيجة مؤشر مساعد للتقييم، وليست بديلاً عن المقابلة الشخصية والتجربة العملية."));
-    root.appendChild(w);
-    history();
+  var mods = Array.isArray(B.MODS) ? B.MODS : [];
+  var params = new URLSearchParams(location.search);
+  var hashMod = (location.hash || "").replace(/^#/, "").trim();
+  var initMod = params.get("mod") || hashMod || (mods[0] && mods[0].id) || "";
+  var initLevel = params.get("level") || "all";
+
+  var userInfoEl = document.getElementById("intUserInfo");
+  var adminLinkEl = document.getElementById("intAdminLink");
+  var modSelect = document.getElementById("intModSelect");
+  var levelSelect = document.getElementById("intLevelSelect");
+  var candInput = document.getElementById("intCandidateName");
+  var newSetBtn = document.getElementById("intNewSetBtn");
+  var revealAllBtn = document.getElementById("intRevealAllBtn");
+  var saveEvalBtn = document.getElementById("intSaveEvalBtn");
+  var summaryEl = document.getElementById("intSummaryText");
+  var noticeEl = document.getElementById("intSavedNotice");
+  var listEl = document.getElementById("intQuestionsList");
+
+  if (userInfoEl) {
+    userInfoEl.textContent = (me.name || me.username || "") + (me.role === "manager" ? " · مدير" : " · متدرب");
+  }
+  if (me.role === "manager" && adminLinkEl) {
+    adminLinkEl.classList.remove("hide");
   }
 
-  function history(){
-    var list=B.Store.get().interviews;
-    if(!list.length)return;
-    var c=el("div","card");c.appendChild(el("h2","","سجل المقابلات على هذا الجهاز"));
-    list.slice().reverse().forEach(function(r){
-      var row=el("div","row");row.style.margin="8px 0";
-      var t=el("div");t.appendChild(el("b","",r.name));t.appendChild(el("div","sub",r.pos+" · "+new Date(r.date).toLocaleDateString("ar-EG")+" · "+r.level+" ("+r.overall+"%)"));
-      var a=el("div");var v=el("button","btn alt","عرض"),d=el("button","btn alt","حذف");a.appendChild(v);a.appendChild(document.createTextNode(" "));a.appendChild(d);
-      v.addEventListener("click",function(){report(r,true)});
-      d.addEventListener("click",function(){if(d.dataset.s){B.Store.update(function(m){m.interviews=m.interviews.filter(function(x){return x.id!==r.id})});setup()}else{d.dataset.s=1;d.textContent="تأكيد الحذف"}});
-      row.appendChild(t);row.appendChild(a);c.appendChild(row);
+  mods.forEach(function(m){
+    var opt = document.createElement("option");
+    opt.value = m.id;
+    opt.textContent = m.title || m.id;
+    modSelect.appendChild(opt);
+  });
+  if (initMod) modSelect.value = initMod;
+  if (["all", "1", "2", "3"].indexOf(initLevel) !== -1) levelSelect.value = initLevel;
+
+  var levelLabels = {
+    1: "مستوى 1 · أساسي",
+    2: "مستوى 2 · تطبيقي",
+    3: "مستوى 3 · تشخيصي"
+  };
+
+  var currentQuestions = [];
+  var ratings = {}; // index -> 0 | 1 | 2
+
+  function renderQuestions(){
+    listEl.innerHTML = "";
+    noticeEl.classList.add("hide");
+    ratings = {};
+
+    var mid = modSelect.value;
+    var lv = levelSelect.value;
+    var pool = (typeof B.pickQuestions === "function")
+      ? B.pickQuestions(mid, 6, lv)
+      : ((typeof B.qs === "function" ? B.qs(mid) : []).slice(0, 6));
+
+    currentQuestions = Array.isArray(pool) ? pool : [];
+    var modObj = typeof B.mod === "function" ? B.mod(mid) : null;
+    summaryEl.textContent = "الوحدة: " + ((modObj && modObj.title) || mid) + " · عدد الأسئلة: " + currentQuestions.length;
+
+    if (!currentQuestions.length) {
+      var emptyCard = document.createElement("div");
+      emptyCard.className = "card q-card";
+      emptyCard.textContent = "لا توجد أسئلة متاحة لهذه الوحدة حالياً.";
+      listEl.appendChild(emptyCard);
+      return;
+    }
+
+    currentQuestions.forEach(function(qItem, idx){
+      var qType = qItem[1] === "pr" ? "عملي / تشخيص" : "نظري / مفاهيم";
+      var qLv = levelLabels[qItem[2]] || ("مستوى " + (qItem[2] || 2));
+      var promptText = qItem[3] || "";
+      var idealAns = (qItem[4] && qItem[4][0]) || "";
+      var explainText = qItem[5] || "";
+
+      var card = document.createElement("div");
+      card.className = "card q-card";
+
+      var meta = document.createElement("div");
+      meta.className = "meta-tags";
+      ["سؤال " + (idx + 1), qLv, qType].forEach(function(t){
+        var pill = document.createElement("span");
+        pill.className = "tag-pill";
+        pill.textContent = t;
+        meta.appendChild(pill);
+      });
+      card.appendChild(meta);
+
+      var qTitle = document.createElement("h3");
+      qTitle.textContent = promptText;
+      card.appendChild(qTitle);
+
+      var notesArea = document.createElement("textarea");
+      notesArea.className = "btn alt";
+      notesArea.style.cssText = "width:100%;min-height:68px;margin-top:8px;text-align:right;cursor:text";
+      notesArea.placeholder = "اكتب نقاط إجابتك أو ملاحظات المقابلة هنا...";
+      card.appendChild(notesArea);
+
+      var answerBox = document.createElement("div");
+      answerBox.className = "rubric-box hide";
+      answerBox.innerHTML =
+        "<div><strong>الإجابة النموذجية:</strong> " + idealAns + "</div>" +
+        (explainText ? "<div class='sub' style='margin-top:6px'><strong>الشرح الفني:</strong> " + explainText + "</div>" : "");
+
+      var actionRow = document.createElement("div");
+      actionRow.className = "score-row";
+
+      var toggleAnsBtn = document.createElement("button");
+      toggleAnsBtn.type = "button";
+      toggleAnsBtn.className = "btn alt";
+      toggleAnsBtn.textContent = "عرض / إخفاء الإجابة النموذجية";
+      toggleAnsBtn.addEventListener("click", function(){
+        answerBox.classList.toggle("hide");
+      });
+      actionRow.appendChild(toggleAnsBtn);
+
+      [
+        { val: 0, label: "ضعيف (0)" },
+        { val: 1, label: "متوسط (1)" },
+        { val: 2, label: "ممتاز (2)" }
+      ].forEach(function(sc){
+        var sBtn = document.createElement("button");
+        sBtn.type = "button";
+        sBtn.className = "score-btn";
+        sBtn.textContent = sc.label;
+        sBtn.addEventListener("click", function(){
+          ratings[idx] = sc.val;
+          actionRow.querySelectorAll(".score-btn").forEach(function(b){
+            b.classList.toggle("active", b === sBtn);
+          });
+        });
+        actionRow.appendChild(sBtn);
+      });
+
+      card.appendChild(actionRow);
+      card.appendChild(answerBox);
+      listEl.appendChild(card);
     });
-    root.appendChild(c);
   }
 
-  // ---------- الاختبار ----------
-  function pick(per,mods){
-    var out=[];
-    mods.forEach(function(m){
-      var th=B.shuffle(B.qs(m.id).filter(function(q){return q[1]==="th"})).slice(0,per/2);
-      var pr=B.shuffle(B.qs(m.id).filter(function(q){return q[1]==="pr"})).slice(0,per/2);
-      out=out.concat(th,pr);
-    });
-    return B.shuffle(out);
-  }
-  function start(name,pos,per,mods){
-    var Q=pick(per,mods),i=0,ans=[],t0=Date.now();
-    clear();
-    var hd=el("div","meta");var pg=el("span"),tm=el("span");hd.appendChild(pg);hd.appendChild(tm);root.appendChild(hd);
-    var bar=el("div","bar");var fill=el("i");fill.style.width="0";bar.appendChild(fill);root.appendChild(bar);
-    var card=el("div","card");root.appendChild(card);
-    timer=setInterval(function(){tm.textContent="الوقت: "+fmt(Math.round((Date.now()-t0)/1000))},1000);tm.textContent="الوقت: 0:00";
-    function show(){
-      var q=Q[i],sel=-1;card.innerHTML="";
-      pg.textContent="السؤال "+(i+1)+" من "+Q.length;fill.style.width=(i/Q.length*100)+"%";
-      card.appendChild(el("h2","",(i+1)+". "+q[3]));
-      var order=B.shuffle(q[4].map(function(t,k){return {t:t,ok:k===0}}));
-      var w=el("div","opts");var nx=el("button","btn",i===Q.length-1?"إنهاء":"التالي");nx.disabled=true;nx.style.marginTop="12px";
-      order.forEach(function(o,k){var b=el("button","opt",o.t);b.addEventListener("click",function(){sel=k;[].forEach.call(w.children,function(x,j){x.classList.toggle("sel",j===k)});nx.disabled=false});w.appendChild(b)});
-      card.appendChild(w);card.appendChild(nx);
-      nx.addEventListener("click",function(){
-        ans.push({q:q,ok:order[sel].ok,you:order[sel].t});
-        if(i===Q.length-1){finish()}else{i++;show()}
+  revealAllBtn.addEventListener("click", function(){
+    var boxes = listEl.querySelectorAll(".rubric-box");
+    var anyHidden = Array.prototype.some.call(boxes, function(b){ return b.classList.contains("hide"); });
+    boxes.forEach(function(b){ b.classList.toggle("hide", !anyHidden); });
+  });
+
+  saveEvalBtn.addEventListener("click", function(){
+    if (!currentQuestions.length) return;
+    var maxScore = currentQuestions.length * 2;
+    var earned = 0;
+    Object.keys(ratings).forEach(function(k){ earned += Number(ratings[k] || 0); });
+    var pct = maxScore > 0 ? Math.round((earned / maxScore) * 100) : 0;
+    var candidate = (candInput && candInput.value.trim()) || (me.name || me.username || "متدرب");
+    var modObj = typeof B.mod === "function" ? B.mod(modSelect.value) : null;
+
+    if (B.Store && typeof B.Store.update === "function") {
+      B.Store.update(function(data){
+        data.interviews = Array.isArray(data.interviews) ? data.interviews : [];
+        data.interviews.push({
+          id: Date.now(),
+          date: new Date().toISOString(),
+          candidate: candidate,
+          evaluator: me.name || me.username || "",
+          modId: modSelect.value,
+          modTitle: (modObj && modObj.title) || modSelect.value,
+          level: levelSelect.value,
+          score: earned,
+          maxScore: maxScore,
+          pct: pct
+        });
       });
     }
-    function finish(){
-      var secs=Math.round((Date.now()-t0)/1000),E={th:0,pr:0,all:0},P={th:0,pr:0,all:0},M={};
-      mods.forEach(function(m){M[m.id]={e:0,p:0}});
-      ans.forEach(function(a){var w=a.q[2],ty=a.q[1],m=a.q[0];P[ty]+=w;P.all+=w;M[m].p+=w;if(a.ok){E[ty]+=w;E.all+=w;M[m].e+=w}});
-      var pc=function(e,p){return p?Math.round(e/p*100):0};
-      var rec={id:Date.now(),name:name,pos:pos,date:new Date().toISOString(),secs:secs,n:Q.length,
-        overall:pc(E.all,P.all),th:pc(E.th,P.th),pr:pc(E.pr,P.pr),mods:{},
-        wrong:ans.filter(function(a){return !a.ok}).map(function(a){return {q:a.q[3],c:a.q[4][0],you:a.you,why:a.q[5],ty:a.q[1],m:a.q[0]}})};
-      rec.level=level(rec.overall);
-      mods.forEach(function(m){rec.mods[m.id]=pc(M[m.id].e,M[m.id].p)});
-      B.Store.update(function(m){m.interviews.push(rec)});
-      report(rec,false);
-    }
-    show();
-  }
 
-  // ---------- التقرير ----------
-  function report(r,fromHistory){
-    clear();
-    var c=el("div","card");c.style.textAlign="center";
-    c.appendChild(el("h2","","تقرير تقييم: "+r.name));
-    c.appendChild(el("p","sub",r.pos+" · "+new Date(r.date).toLocaleDateString("ar-EG")+" · "+r.n+" سؤال · الوقت "+fmt(r.secs)));
-    var big=el("div","big",r.level);big.style.color=r.overall>=65?"var(--ok)":r.overall>=40?"var(--accent)":"var(--bad)";c.appendChild(big);
-    c.appendChild(el("p","sub","الدرجة الإجمالية (موزونة بصعوبة الأسئلة): "+r.overall+"%"));
-    c.appendChild(el("p","",LV[r.level]));
-    root.appendChild(c);
+    noticeEl.classList.remove("hide");
+    noticeEl.innerHTML = "<strong>تم حفظ تقييم المقابلة ✓</strong> — المرشح: <b>" + candidate + "</b> · النتيجة: <b>" + earned + " / " + maxScore + " (" + pct + "%)</b>.";
+  });
 
-    var c2=el("div","card");c2.appendChild(el("h2","","النظري مقابل العملي"));
-    [["الخبرة النظرية",r.th],["الخبرة العملية",r.pr]].forEach(function(x){c2.appendChild(mrow(x[0],x[1]))});
-    var gap=r.th-r.pr,txt=Math.abs(gap)<20?"التوازن بين النظري والعملي معقول.":gap>0?"النظري أقوى من العملي: يعرف المعلومة لكن محتاج تدريب ميداني على التشخيص وحل الأعطال.":"العملي أقوى من النظري: عنده خبرة ميدانية لكن ناقصه تأصيل لبعض المفاهيم.";
-    c2.appendChild(el("p","sub",txt));root.appendChild(c2);
+  modSelect.addEventListener("change", renderQuestions);
+  levelSelect.addEventListener("change", renderQuestions);
+  newSetBtn.addEventListener("click", renderQuestions);
 
-    var RM=B.MODS.filter(function(m){return r.mods&&r.mods[m.id]!=null});
-    var c3=el("div","card");c3.appendChild(el("h2","","النتيجة حسب المحور"));
-    RM.forEach(function(m){c3.appendChild(mrow(m.title,r.mods[m.id]))});
-    var strong=RM.filter(function(m){return r.mods[m.id]>=75}).map(function(m){return m.title}),weak=RM.filter(function(m){return r.mods[m.id]<50}).map(function(m){return m.title});
-    if(strong.length)c3.appendChild(el("p","sub","نقاط القوة: "+strong.join("، ")));
-    if(weak.length)c3.appendChild(el("p","sub","محتاج تقوية في: "+weak.join("، ")));
-    root.appendChild(c3);
-
-    var d=el("details","card");d.appendChild(el("summary","","مراجعة الإجابات الخاطئة (للمُقيِّم) — "+r.wrong.length));
-    r.wrong.forEach(function(w){var it=el("div","rev");var x=el("div","it");x.appendChild(el("b","",w.q+(w.ty==="th"?" [نظري]":" [عملي]")));x.appendChild(el("div","sub","إجابة المرشح: "+w.you));x.appendChild(el("div","sub","الصح: "+w.c+" — "+w.why));it.appendChild(x);d.appendChild(it)});
-    if(!r.wrong.length)d.appendChild(el("p","sub","مفيش إجابات خاطئة."));
-    root.appendChild(d);
-
-    root.appendChild(el("p","sub","هذا التقييم مؤشر مساعد، ويُستكمل بالمقابلة الشخصية والتجربة العملية."));
-    var act=el("div","noprint");
-    var pb=el("button","btn","طباعة / حفظ PDF"),nb=el("button","btn alt",fromHistory?"رجوع للسجل":"مقابلة جديدة");
-    pb.addEventListener("click",function(){window.print()});nb.addEventListener("click",setup);
-    act.appendChild(pb);act.appendChild(document.createTextNode(" "));act.appendChild(nb);root.appendChild(act);
-    window.scrollTo(0,0);
-  }
-  function mrow(name,v){
-    var r=el("div","mrow");r.appendChild(el("span","nm",name));
-    var b=el("div","b");var i=el("i");i.style.width=v+"%";i.style.background=v>=65?"var(--ok)":v>=40?"var(--accent)":"var(--bad)";b.appendChild(i);r.appendChild(b);r.appendChild(el("span","v",v+"%"));return r;
-  }
-  setup();
+  renderQuestions();
 })();
 </script>
 </body>

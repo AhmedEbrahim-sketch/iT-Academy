@@ -4,145 +4,256 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f5a4a">
-<title>إدارة الحسابات</title>
+<title>إدارة الحسابات والصلاحيات</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="stylesheet" href="app.css">
+<style>
+  .admin-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+  .search-box{padding:8px 12px;border-radius:8px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;min-width:240px}
+  .stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0}
+  .stat-val{font-size:1.35rem;font-weight:700;margin-top:4px}
+  .user-card{margin-top:10px}
+  .pill{font-size:.8rem;padding:3px 9px;border-radius:999px;background:rgba(15,90,74,.14);font-weight:600}
+  .pill.ok{background:rgba(22,163,74,.18)}
+  .pill.warn{background:rgba(217,119,6,.2)}
+  .pill.err{background:rgba(220,38,38,.18)}
+  .actions-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .notice{margin-top:10px;padding:10px 12px;border-radius:8px;border:1px dashed rgba(15,90,74,.4)}
+  .hide{display:none!important}
+</style>
 </head>
 <body>
-<main>
-  <a class="back" href="index.html">← العودة للمنصة</a>
-  <h1>إدارة الحسابات</h1>
-  <p class="sub" id="where"></p>
-  <div id="errBox" class="card hide" style="border-color:var(--bad);color:var(--bad);margin-bottom:10px"></div>
-  <div id="v"></div>
+<header class="top">
+  <div class="wrap row">
+    <div>
+      <strong>لوحة إدارة الحسابات</strong>
+      <div class="sub" id="admUserInfo"></div>
+    </div>
+    <div class="row" style="gap:8px">
+      <a class="btn alt" href="index.html">← العودة للمنصة</a>
+      <a class="btn alt" href="interview.html">تقييم المقابلات</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card" id="admGuardCard">
+    <h1>إدارة المتدربين وطلبات الانضمام</h1>
+    <p class="sub">مراجعة طلبات الحسابات الجديدة (موافقة / رفض)، وتحديد الصلاحيات، ومتابعة تقدم الوحدات والاختبارات.</p>
+
+    <div class="stats-row" id="admStats"></div>
+
+    <div class="admin-tools">
+      <input class="search-box" id="admSearch" type="search" placeholder="ابحث بالاسم أو البريد الإلكتروني...">
+      <select class="btn alt" id="admStatusFilter">
+        <option value="all">كل الحالات</option>
+        <option value="pending">قيد الانتظار (Pending)</option>
+        <option value="approved">مقبول (Approved)</option>
+        <option value="rejected">مرفوض (Rejected)</option>
+      </select>
+      <button class="btn alt" id="admRefreshBtn" type="button">تحديث القائمة</button>
+    </div>
+
+    <div class="notice hide" id="admFeedback"></div>
+  </section>
+
+  <section id="admUsersList"></section>
 </main>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="bank.js"></script>
-<script src="content2.js"></script>
-<script src="content3.js"></script>
-<script src="content4.js"></script>
 <script>
 (function(){
-  var B=window.BANK,A=B.Auth,root=document.getElementById("v"),errBox=document.getElementById("errBox");
-  var P=A.require();if(!P)return;
-  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-  function clearErr(){errBox.className="card hide";errBox.textContent=""}
-  function fail(e){
-    var msg=(e&&(e.message||e.error_description))||String(e)||"تعذر تنفيذ العملية.";
-    errBox.className="card";
-    errBox.textContent="تنبيه: "+msg;
-  }
-  document.getElementById("where").textContent=A.serverMode()?"الحسابات محفوظة على الخادم. متاحة لحساب المدير.":"الحسابات والنتائج على هذا الجهاز فقط. متاحة لحساب المدير.";
-  if(P.role!=="manager"){root.appendChild(el("div","card","الصفحة دي متاحة لحساب المدير فقط."));return}
-  var ALLM=B.MODS.map(function(m){return m.id}),cache=[],onlyPending=false;
+  var B = window.BANK;
+  if (!B || !B.Auth || typeof B.Auth.require !== "function") return;
+  var me = B.Auth.require();
+  if (!me) return;
 
-  function getStatus(us){
-    return (us&&us.status)||"approved";
-  }
+  var infoEl = document.getElementById("admUserInfo");
+  var statsEl = document.getElementById("admStats");
+  var searchEl = document.getElementById("admSearch");
+  var filterEl = document.getElementById("admStatusFilter");
+  var refreshBtn = document.getElementById("admRefreshBtn");
+  var feedbackEl = document.getElementById("admFeedback");
+  var listEl = document.getElementById("admUsersList");
 
-  function setStatus(us, nextStatus){
-    clearErr();
-    if(A.admin && typeof A.admin.setStatus === "function"){
-      return A.admin.setStatus(us.username, nextStatus, us.id);
-    }
-    return Promise.reject(new Error("دالة تحديث الحالة غير متوفرة."));
+  if (infoEl) {
+    infoEl.textContent = (me.name || me.username || "") + " · " + me.role;
   }
 
-  function draw(){
-    root.innerHTML="";
-    var pendingCount = cache.filter(function(us){ return getStatus(us) === "pending"; }).length;
-    var shown = onlyPending ? cache.filter(function(us){ return getStatus(us) === "pending"; }) : cache;
+  if (me.role !== "manager") {
+    listEl.innerHTML = "";
+    var denyCard = document.createElement("div");
+    denyCard.className = "card user-card";
+    denyCard.innerHTML = "<h3>صلاحية الإدارة مطلوبة</h3><p class='sub'>هذه الصفحة مخصصة لحسابات المدير فقط.</p>";
+    listEl.appendChild(denyCard);
+    return;
+  }
 
-    var notice = el("div","card");
-    notice.style.marginBottom="10px";
-    notice.textContent = pendingCount > 0
-      ? "لديك (" + pendingCount + ") طلب تسجيل جديد بانتظار المراجعة."
-      : "لا توجد طلبات تسجيل جديدة بانتظار المراجعة.";
-    root.appendChild(notice);
+  var allUsers = [];
+  var modsCount = Array.isArray(B.MODS) ? B.MODS.length : 7;
 
-    var top=el("div","row");top.style.marginBottom="10px";
-    top.appendChild(el("span","sub",shown.length+" من "+cache.length+" حساب"));
+  function showMsg(txt){
+    feedbackEl.classList.remove("hide");
+    feedbackEl.textContent = txt;
+  }
 
-    var flt=el("button","btn alt",onlyPending?"عرض كل الحسابات":"عرض المعلقة فقط ("+pendingCount+")");
-    flt.addEventListener("click",function(){onlyPending=!onlyPending;draw()});
-    top.appendChild(flt);
+  function statusLabel(st){
+    var s = (st || "approved").toLowerCase();
+    if (s === "pending") return { text: "قيد المراجعة", cls: "warn" };
+    if (s === "rejected") return { text: "مرفوض", cls: "err" };
+    return { text: "مقبول", cls: "ok" };
+  }
 
-    var ex=el("button","btn","تصدير النتائج (CSV)");
-    ex.addEventListener("click",exportCsv);
-    top.appendChild(ex);
-    root.appendChild(top);
-
-    shown.forEach(function(us){
-      var u=us.username,d=us.data||{tests:{},read:{}},st=getStatus(us);
-      var passed=ALLM.filter(function(m){return d.tests&&d.tests[m]&&d.tests[m].passed}).length;
-      var c=el("div","card"),r=el("div","row"),t=el("div");
-      t.appendChild(el("b","",us.name));
-      t.appendChild(document.createTextNode(" "));
-      t.appendChild(el("span","tag"+(us.role==="manager"?" ok":""),us.role==="manager"?"مدير":"متدرب"));
-      t.appendChild(document.createTextNode(" "));
-      var stLabel = st==="pending"?"قيد المراجعة":(st==="rejected"?"مرفوض":"مقبول");
-      var stClass = "tag"+(st==="approved"?" ok":"");
-      t.appendChild(el("span",stClass,stLabel));
-      t.appendChild(el("div","sub","@"+u+" · اختبارات ناجحة: "+passed+" من "+ALLM.length+" · وحدات مقروءة: "+Object.keys(d.read||{}).length));
-      r.appendChild(t);
-
-      var a=el("div");
-
-      if(st==="pending" || st==="rejected"){
-        var acc=el("button","btn","قبول");
-        acc.addEventListener("click",function(){
-          acc.disabled=true;
-          setStatus(us,"approved").then(function(){return render()},function(e){acc.disabled=false;fail(e)});
-        });
-        a.appendChild(acc);
-        a.appendChild(document.createTextNode(" "));
+  function getPassedModsCount(u){
+    var d = (u && u.data) || {};
+    var tests = d.tests || {};
+    var done = d.done || {};
+    var count = 0;
+    (B.MODS || []).forEach(function(m, idx){
+      var lKey = "l" + (idx + 1);
+      if ((tests[m.id] && tests[m.id].passed) || done[m.id] || done[lKey]) {
+        count++;
       }
+    });
+    return count;
+  }
 
-      if(st==="pending" || st==="approved"){
-        var rej=el("button","btn alt","رفض");
-        rej.addEventListener("click",function(){
-          rej.disabled=true;
-          setStatus(us,"rejected").then(function(){return render()},function(e){rej.disabled=false;fail(e)});
-        });
-        a.appendChild(rej);
-        a.appendChild(document.createTextNode(" "));
-      }
+  function renderStats(){
+    var total = allUsers.length;
+    var pending = allUsers.filter(function(u){ return (u.status || "approved") === "pending"; }).length;
+    var approved = allUsers.filter(function(u){ return (u.status || "approved") === "approved"; }).length;
+    var managers = allUsers.filter(function(u){ return u.role === "manager"; }).length;
 
-      var rp=el("button","btn alt","إعادة تعيين كلمة السر");
-      rp.addEventListener("click",function(){
-        a.innerHTML="";var i=el("input");i.type="text";i.placeholder="كلمة سر جديدة (6+)";i.style.maxWidth="180px";i.setAttribute("dir","ltr");
-        var s=el("button","btn","حفظ"),m=el("div","sub");
-        s.addEventListener("click",function(){A.setPassword(u,i.value).then(function(){m.textContent="اتغيّرت. سلّمها للمستخدم وخليه يغيّرها بعد الدخول."},function(e){m.textContent=String(e)})});
-        a.appendChild(i);a.appendChild(document.createTextNode(" "));a.appendChild(s);a.appendChild(m);
-      });
-      a.appendChild(rp);
-
-      if(u!==P.username){
-        a.appendChild(document.createTextNode(" "));
-        var rb=el("button","btn alt",us.role==="manager"?"تحويل لمتدرب":"ترقية لمدير");
-        rb.addEventListener("click",function(){A.admin.setRole(u,us.role==="manager"?"student":"manager").then(function(){return render()},fail)});a.appendChild(rb);
-        a.appendChild(document.createTextNode(" "));
-        var dl=el("button","btn alt","حذف");
-        dl.addEventListener("click",function(){if(dl.dataset.s){A.admin.remove(u).then(function(){return render()},fail)}else{dl.dataset.s=1;dl.textContent="تأكيد الحذف"}});a.appendChild(dl);
-      }
-      r.appendChild(a);c.appendChild(r);root.appendChild(c);
+    statsEl.innerHTML = "";
+    [
+      { lbl: "إجمالي الحسابات", val: total },
+      { lbl: "بانتظار الموافقة", val: pending },
+      { lbl: "الحسابات النشطة", val: approved },
+      { lbl: "المديرون", val: managers }
+    ].forEach(function(item){
+      var box = document.createElement("div");
+      box.className = "card";
+      box.innerHTML = "<div class='sub'>" + item.lbl + "</div><div class='stat-val'>" + item.val + "</div>";
+      statsEl.appendChild(box);
     });
   }
 
-  function render(){
-    return A.admin.list().then(function(list){
-      cache=list;
-      draw();
-    },fail);
+  function renderUsers(){
+    var q = ((searchEl && searchEl.value) || "").trim().toLowerCase();
+    var stFilter = (filterEl && filterEl.value) || "all";
+
+    var filtered = allUsers.filter(function(u){
+      var st = (u.status || "approved").toLowerCase();
+      if (stFilter !== "all" && st !== stFilter) return false;
+      if (!q) return true;
+      var hay = ((u.name || "") + " " + (u.username || "") + " " + (u.role || "")).toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+
+    listEl.innerHTML = "";
+    if (!filtered.length) {
+      var empty = document.createElement("div");
+      empty.className = "card user-card";
+      empty.textContent = "لا توجد حسابات مطابقة للبحث أو الفلتر الحالي.";
+      listEl.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach(function(u){
+      var stMeta = statusLabel(u.status);
+      var passedCount = getPassedModsCount(u);
+      var card = document.createElement("div");
+      card.className = "card user-card";
+
+      var topRow = document.createElement("div");
+      topRow.className = "row";
+      topRow.style.justifyContent = "space-between";
+
+      var titleWrap = document.createElement("div");
+      titleWrap.innerHTML =
+        "<h3 style='margin:0'>" + (u.name || u.username || "مستخدم") + "</h3>" +
+        "<div class='sub'>" + (u.username || "") + " · الوحدات المكتملة: <b>" + passedCount + " / " + modsCount + "</b></div>";
+
+      var pills = document.createElement("div");
+      pills.className = "row";
+      pills.style.gap = "6px";
+      pills.innerHTML =
+        "<span class='pill'>" + (u.role === "manager" ? "مدير" : "متدرب") + "</span>" +
+        "<span class='pill " + stMeta.cls + "'>" + stMeta.text + "</span>";
+
+      topRow.appendChild(titleWrap);
+      topRow.appendChild(pills);
+      card.appendChild(topRow);
+
+      var actRow = document.createElement("div");
+      actRow.className = "actions-row";
+
+      var approveBtn = document.createElement("button");
+      approveBtn.type = "button";
+      approveBtn.className = "btn";
+      approveBtn.textContent = "موافقة (Approve)";
+      approveBtn.addEventListener("click", function(){
+        B.Auth.admin.setStatus(u.username, "approved", u.id).then(function(){
+          showMsg("تمت الموافقة على حساب " + (u.username || u.name));
+          loadUsers();
+        }).catch(function(err){
+          showMsg("تعذر التحديث: " + ((err && err.message) || err));
+        });
+      });
+
+      var rejectBtn = document.createElement("button");
+      rejectBtn.type = "button";
+      rejectBtn.className = "btn alt";
+      rejectBtn.textContent = "رفض (Reject)";
+      rejectBtn.addEventListener("click", function(){
+        B.Auth.admin.setStatus(u.username, "rejected", u.id).then(function(){
+          showMsg("تم رفض طلب " + (u.username || u.name));
+          loadUsers();
+        }).catch(function(err){
+          showMsg("تعذر التحديث: " + ((err && err.message) || err));
+        });
+      });
+
+      var roleBtn = document.createElement("button");
+      roleBtn.type = "button";
+      roleBtn.className = "btn alt";
+      roleBtn.textContent = u.role === "manager" ? "تحويل إلى متدرب" : "ترقية إلى مدير";
+      roleBtn.addEventListener("click", function(){
+        var nextRole = u.role === "manager" ? "student" : "manager";
+        B.Auth.admin.setRole(u.username, nextRole).then(function(){
+          showMsg("تم تحديث صلاحية " + (u.username || u.name) + " إلى " + nextRole);
+          loadUsers();
+        }).catch(function(err){
+          showMsg("تعذر تحديث الصلاحية: " + ((err && err.message) || err));
+        });
+      });
+
+      actRow.appendChild(approveBtn);
+      actRow.appendChild(rejectBtn);
+      actRow.appendChild(roleBtn);
+      card.appendChild(actRow);
+
+      listEl.appendChild(card);
+    });
   }
 
-  function exportCsv(){
-    var rows=[["username","name","role","status"].concat(ALLM.map(function(m){return m+"_best%"})).concat(["passed_count"])];
-    cache.forEach(function(us){var d=us.data||{tests:{}};
-      rows.push([us.username,us.name,us.role,getStatus(us)].concat(ALLM.map(function(m){return d.tests&&d.tests[m]?d.tests[m].best:""})).concat([ALLM.filter(function(m){return d.tests&&d.tests[m]&&d.tests[m].passed}).length]))});
-    var csv="\ufeff"+rows.map(function(r){return r.map(function(x){return '"'+String(x).replace(/"/g,'""')+'"'}).join(",")}).join("\n");
-    var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="results.csv";document.body.appendChild(a);a.click();a.remove();
+  function loadUsers(){
+    if (!B.Auth.admin || typeof B.Auth.admin.list !== "function") return;
+    B.Auth.admin.list().then(function(list){
+      allUsers = Array.isArray(list) ? list : [];
+      renderStats();
+      renderUsers();
+    }).catch(function(err){
+      showMsg("خطأ أثناء تحميل الحسابات: " + ((err && err.message) || err));
+    });
   }
-  render();
+
+  if (searchEl) searchEl.addEventListener("input", renderUsers);
+  if (filterEl) filterEl.addEventListener("change", renderUsers);
+  if (refreshBtn) refreshBtn.addEventListener("click", loadUsers);
+
+  loadUsers();
 })();
 </script>
 </body>
