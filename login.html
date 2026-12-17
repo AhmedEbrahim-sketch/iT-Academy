@@ -7,7 +7,7 @@
 <title>تسجيل الدخول</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="stylesheet" href="app.css">
-<style>.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs .btn{flex:1;text-align:center}.msg{margin-top:10px;font-size:.92rem}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}</style>
+<style>.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs .btn{flex:1;text-align:center}.msg{margin-top:10px;font-size:.92rem;line-height:1.5}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}</style>
 </head>
 <body>
 <main>
@@ -32,7 +32,12 @@
 <script>
 (function(){
   var B=window.BANK,A=B.Auth,$=function(x){return document.getElementById(x)},mode="login",fails=0,lock=0;
-  function msg(t,c){$("msg").className="msg "+c;$("msg").textContent=t}
+  function msg(t,c){$("msg").className="msg "+(c||"");$("msg").textContent=t}
+  function cleanErr(er){
+    if(!er)return "حدث خطأ غير متوقع.";
+    var s=typeof er==="string"?er:(er.message||String(er));
+    return s.replace(/^Error:\s*/i,"");
+  }
   function setMode(){
     var reg=mode==="register";
     $("nmw").classList.toggle("hide",!reg);
@@ -48,6 +53,11 @@
       :"أضف رابط ومفتاح Supabase في bank.js لتفعيل المزامنة السحابية بين الأجهزة.";
     if(!A.ok()){msg("المتصفح ده مش بيدعم التشفير هنا. افتح الموقع عبر رابط HTTPS.","err");return}
     $("go").disabled=false;setMode();
+    if(c&&c.blockedStatus){
+      msg(c.blockedStatus==="rejected"
+        ?"تم رفض طلب انضمامك من قِبل الإدارة."
+        :"حسابك قيد المراجعة، برجاء انتظار موافقة المدير قبل الدخول على المنصة.","err");
+    }
   });
   $("tl").addEventListener("click",function(){mode="login";setMode()});
   $("tr").addEventListener("click",function(){mode="register";setMode()});
@@ -58,23 +68,32 @@
     if(mode==="register"){
       $("go").disabled=true;
       A.register(em,$("nm").value,pw).then(function(out){
-        if(out&&out.needsConfirm){
-          msg("تم إنشاء الحساب. راجع بريدك الإلكتروني لتأكيد الحساب ثم سجّل الدخول.","ok");
-          $("go").disabled=false;
+        $("go").disabled=false;
+        if(out&&out.pendingApproval){
+          msg(out.message||"حسابك قيد المراجعة، برجاء انتظار موافقة المدير قبل الدخول على المنصة.","err");
           return;
         }
-        location.replace("index.html");
-      },function(er){msg(String(er),"err");$("go").disabled=false});
+        if(out&&out.needsConfirm){
+          msg("تم إنشاء الحساب. راجع بريدك الإلكتروني لتأكيد الحساب ثم سجّل الدخول.","ok");
+          return;
+        }
+        if(A.profile()){location.replace("index.html");return}
+        msg("حسابك قيد المراجعة، برجاء انتظار موافقة المدير قبل الدخول على المنصة.","err");
+      },function(er){$("go").disabled=false;msg(cleanErr(er),"err")});
       return;
     }
     if(Date.now()<lock){msg("حاول بعد "+Math.ceil((lock-Date.now())/1000)+" ثانية.","err");return}
     $("go").disabled=true;
     A.login(em,pw).then(function(ok){
       $("go").disabled=false;
-      if(ok){location.replace("index.html");return}
+      if(ok&&A.profile()){location.replace("index.html");return}
+      if(ok&&!A.profile()){
+        msg("حسابك قيد المراجعة، برجاء انتظار موافقة المدير قبل الدخول على المنصة.","err");
+        return;
+      }
       fails++;if(fails>=5){lock=Date.now()+30000;fails=0}
       msg("البريد الإلكتروني أو كلمة السر غير صحيحة.","err");
-    },function(er){$("go").disabled=false;msg(String(er),"err")});
+    },function(er){$("go").disabled=false;msg(cleanErr(er),"err")});
   });
 })();
 </script>
