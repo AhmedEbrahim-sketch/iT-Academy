@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="stylesheet" href="app.css">
 <style>
-  /* خلفية شعار المنصة (الطالب والسهم الذهبي) واضحة ومضمونة */
+  /* خلفية شعار المنصة (الطالب والسهم الذهبي) + لمسة شبكة IT */
   html, body {
     min-height: 100%;
   }
@@ -52,7 +52,6 @@
     position: relative;
     z-index: 2;
   }
-  /* جعل الكروت شبه شفافة قليلاً حتى تظهر الخلفية من خلفها بوضوح */
   body.brand-hero-bg .card {
     background: rgba(255, 255, 255, 0.86);
     backdrop-filter: blur(6px);
@@ -131,6 +130,7 @@
   .preset-btn.active { border-color: #e0a21c; box-shadow: 0 0 0 3px rgba(224, 162, 28, 0.35); }
   .preset-btn svg { width: 100%; height: 100%; }
 
+  /* التبويبات والإضافات */
   .tabs-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
   .tab-btn, .filter-btn {
     border: 1px solid rgba(15, 90, 74, 0.25);
@@ -184,14 +184,14 @@
 <main class="wrap" id="appRoot">
   <section class="card" id="welcomeCard">
     <h1 id="welcomeTitle">مرحباً بك</h1>
-    <p class="sub" id="welcomeSub">تنقّل بين الكورسات، الإنجازات، ووضع المقابلة (اختصار التنقل: Alt + 1 / 2 / 3).</p>
+    <p class="sub" id="welcomeSub">تنقّل بين الكورسات، الإنجازات، ووضع المقابلة والتدريب التفاعلي (اختصار التنقل: Alt + 1 / 2 / 3).</p>
 
     <div class="highlight-strip" id="studentHighlights">
       <div class="card" id="resumeCard">
         <div class="sub">استكمل من حيث توقفت</div>
         <h3 id="resumeTitle" style="margin-top:4px">جاري التحميل...</h3>
         <p class="sub" id="resumeDesc"></p>
-        <a class="btn" id="resumeBtn" href="#">متابعة الآن</a>
+        <a class="btn" id="resumeBtn" href="#">متابعة المذاكرة</a>
       </div>
 
       <div class="card" id="weaknessCard">
@@ -214,7 +214,7 @@
     <div class="tabs-bar" role="tablist" aria-label="أقسام المنصة">
       <button class="tab-btn active" type="button" data-tab="courses">الكورسات</button>
       <button class="tab-btn" type="button" data-tab="achievements">الإنجازات</button>
-      <button class="tab-btn" type="button" data-tab="interview">وضع المقابلة</button>
+      <button class="tab-btn" type="button" data-tab="interview">وضع المقابلة والتفاعلي</button>
     </div>
 
     <div id="tab-courses" class="tab-panel">
@@ -239,8 +239,8 @@
       <div class="card" style="margin-bottom:12px" id="interviewConsole">
         <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
           <div>
-            <h3>وضع المقابلة</h3>
-            <p class="sub">اختر وحدة ومستوى الصعوبة (1 أساسي / 2 تطبيقي / 3 متقدم).</p>
+            <h3>وضع المقابلة والمستويات الثلاثة</h3>
+            <p class="sub">اختر الوحدة ومستوى الصعوبة (1 أساسي / 2 تطبيقي / 3 تشخيصي متقدم).</p>
           </div>
           <div class="row" style="gap:8px">
             <span class="badge" id="interviewTimer">00:00</span>
@@ -251,7 +251,7 @@
 
         <div class="row" style="gap:10px;margin-top:12px">
           <select class="search-input" id="interviewModSelect"></select>
-          <select class="search-input" id="interviewLevelSelect" style="max-width:210px">
+          <select class="search-input" id="interviewLevelSelect" style="max-width:225px">
             <option value="all">كل المستويات (متوازن)</option>
             <option value="1">مستوى 1: أساسي ومباشر</option>
             <option value="2">مستوى 2: تطبيقي</option>
@@ -271,6 +271,30 @@
           </ul>
         </div>
       </div>
+
+      <div class="card" id="interactiveLabBox" style="margin-bottom:12px">
+        <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
+          <div>
+            <h3>الوضع التفاعلي (تدريب خطوة بخطوة)</h3>
+            <p class="sub" id="interactiveProgressText">سؤال 0 من 0</p>
+          </div>
+          <button class="btn alt" type="button" id="nextInteractiveBatchBtn">توليد جولة جديدة</button>
+        </div>
+
+        <div id="interactiveQuestionArea" style="margin-top:10px">
+          <div class="mod-meta" id="interactiveMeta"></div>
+          <h4 id="interactiveQText" style="margin:8px 0">اختر وحدة لبدء التدريب التفاعلي.</h4>
+          <div id="interactiveChoices" class="row" style="flex-direction:column;align-items:stretch;gap:8px;margin:10px 0"></div>
+          <div class="interview-notes hide" id="interactiveHintBox"></div>
+          <div class="interview-notes hide" id="interactiveExplainBox"></div>
+          <div class="row" style="gap:8px;margin-top:10px">
+            <button class="btn alt" type="button" id="interactiveHintBtn">تلميح</button>
+            <button class="btn" type="button" id="interactiveCheckBtn">تحقق واعرض الشرح</button>
+            <button class="btn alt" type="button" id="interactiveNextBtn">السؤال التالي</button>
+          </div>
+        </div>
+      </div>
+
       <div class="grid" id="interviewCards"></div>
     </div>
   </section>
@@ -557,10 +581,19 @@
   }
   drawAvatarValue(getSavedAvatar());
 
+  function getStudyUrl(m){
+    return "study.html?mod=" + encodeURIComponent(m.id);
+  }
+
   function getModUrl(m, mode, level){
+    if (!mode || mode === "study") {
+      return getStudyUrl(m);
+    }
     var base = (m && m.lesson) ? m.lesson : ("module.html?mod=" + encodeURIComponent(m.id));
-    if (mode) base += (base.indexOf("?") === -1 ? "?" : "&") + "mode=" + encodeURIComponent(mode);
-    if (level && level !== "all") base += (base.indexOf("?") === -1 ? "?" : "&") + "level=" + encodeURIComponent(level);
+    base += (base.indexOf("?") === -1 ? "?" : "&") + "mode=" + encodeURIComponent(mode);
+    if (level && level !== "all") {
+      base += "&level=" + encodeURIComponent(level);
+    }
     return base;
   }
 
@@ -600,8 +633,8 @@
     var targetMod = mods.find(function(m){ return String(m.id) === String(lastId); }) ||
                     mods.find(function(m){ return getModStatus(m).key !== "passed"; }) || mods[0];
     resumeTitle.textContent = targetMod.title || targetMod.id;
-    resumeDesc.textContent = "تابع دراستك في هذه الوحدة (" + (targetMod.lesson || targetMod.id) + ").";
-    resumeBtn.href = getModUrl(targetMod);
+    resumeDesc.textContent = "ابدأ أو تابع قراءة شرح الوحدة قبل الحل (" + (targetMod.lesson || targetMod.id) + ").";
+    resumeBtn.href = getStudyUrl(targetMod);
     resumeBtn.classList.remove("hide");
     resumeBtn.addEventListener("click", function(){ rememberLastMod(targetMod.id); });
   }
@@ -618,16 +651,16 @@
     var topWeak = candidates[0];
     if (topWeak && topWeak.status.key === "passed" && (topWeak.score < 0 || topWeak.score >= 80)) {
       weaknessTitle.textContent = "أداؤك ممتاز في الوحدات";
-      weaknessDesc.textContent = "يمكنك عمل مراجعة سريعة لوضع المقابلة لتثبيت المعلومات.";
+      weaknessDesc.textContent = "يمكنك عمل مراجعة سريعة لوضع المقابلة والتدريب التفاعلي.";
       weaknessBtn.textContent = "مراجعة المقابلة";
       weaknessBtn.href = "#tab-interview";
       weaknessBtn.onclick = function(e){ e.preventDefault(); activateTab("interview"); };
     } else if (topWeak) {
       var m = topWeak.mod;
       weaknessTitle.textContent = m.title || m.id;
-      weaknessDesc.textContent = topWeak.score >= 0 ? "أفضل نتيجة: " + topWeak.score + "% · يُنصح بمراجعتها." : "لم تكمل هذه الوحدة بعد.";
-      weaknessBtn.textContent = "مراجعة الوحدة";
-      weaknessBtn.href = getModUrl(m);
+      weaknessDesc.textContent = topWeak.score >= 0 ? "أفضل نتيجة: " + topWeak.score + "% · يُنصح بمراجعة الشرح أولاً." : "لم تكمل هذه الوحدة بعد · ابدأ بقراءة الشرح.";
+      weaknessBtn.textContent = "مراجعة الشرح";
+      weaknessBtn.href = getStudyUrl(m);
       weaknessBtn.onclick = function(){ rememberLastMod(m.id); };
     }
   }
@@ -642,7 +675,7 @@
     readinessBar.style.width = pct + "%";
     readinessNote.textContent = pct >= 80
       ? "جاهزية عالية للمقابلة (" + completedCount + "/" + total + " مكتملة)."
-      : (pct >= 45 ? "جاهزية متوسطة؛ أكمل المزيد من الدروس." : "بداية جيدة؛ ابدأ بالدروس لرفع الجاهزية.");
+      : (pct >= 45 ? "جاهزية متوسطة؛ أكمل المزيد من الدروس." : "بداية جيدة؛ ابدأ بقراءة الشرح لرفع الجاهزية.");
   }
 
   var tabBtns = document.querySelectorAll(".tab-btn");
@@ -685,7 +718,7 @@
       var st = getModStatus(m);
       var card = document.createElement("div"); card.className = "card";
       var title = document.createElement("h3"); title.textContent = m.title || m.id;
-      var desc = document.createElement("p"); desc.className = "sub"; desc.textContent = "ملف الدرس: " + (m.lesson || m.id);
+      var desc = document.createElement("p"); desc.className = "sub"; desc.textContent = "الخطوة 1: ذاكر الشرح ثم انتقل للتطبيق والأسئلة.";
       var meta = document.createElement("div"); meta.className = "mod-meta";
       var badge = document.createElement("span");
       badge.className = "badge" + (st.ok ? " ok" : (st.key === "progress" ? " warn" : ""));
@@ -694,9 +727,27 @@
       if (typeof st.best === "number") {
         var sb = document.createElement("span"); sb.className = "badge"; sb.textContent = "أفضل نتيجة: " + st.best + "%"; meta.appendChild(sb);
       }
-      var link = document.createElement("a"); link.className = "btn"; link.href = getModUrl(m); link.textContent = "فتح الوحدة";
-      link.addEventListener("click", function(){ rememberLastMod(m.id); });
-      card.appendChild(title); card.appendChild(desc); card.appendChild(meta); card.appendChild(link);
+
+      var actions = document.createElement("div");
+      actions.className = "row";
+      actions.style.gap = "8px";
+
+      var studyLink = document.createElement("a");
+      studyLink.className = "btn";
+      studyLink.href = getStudyUrl(m);
+      studyLink.textContent = "1. المذاكرة والشرح";
+      studyLink.addEventListener("click", function(){ rememberLastMod(m.id); });
+
+      var quizLink = document.createElement("a");
+      quizLink.className = "btn alt";
+      quizLink.href = (m && m.lesson) ? m.lesson : ("module.html?mod=" + encodeURIComponent(m.id));
+      quizLink.textContent = "2. التطبيق والأسئلة";
+      quizLink.addEventListener("click", function(){ rememberLastMod(m.id); });
+
+      actions.appendChild(studyLink);
+      actions.appendChild(quizLink);
+
+      card.appendChild(title); card.appendChild(desc); card.appendChild(meta); card.appendChild(actions);
       modsGrid.appendChild(card);
     });
   }
@@ -765,6 +816,120 @@
     if (interviewLevelSelect) interviewLevelSelect.addEventListener("change", syncInterviewHref);
     syncInterviewHref();
   }
+
+  // الوضع التفاعلي خطوة بخطوة
+  (function(){
+    var qTextEl = document.getElementById("interactiveQText");
+    var choicesEl = document.getElementById("interactiveChoices");
+    var metaEl = document.getElementById("interactiveMeta");
+    var progressEl = document.getElementById("interactiveProgressText");
+    var hintBox = document.getElementById("interactiveHintBox");
+    var explainBox = document.getElementById("interactiveExplainBox");
+    var hintBtn = document.getElementById("interactiveHintBtn");
+    var checkBtn = document.getElementById("interactiveCheckBtn");
+    var nextBtn = document.getElementById("interactiveNextBtn");
+    var regenBtn = document.getElementById("nextInteractiveBatchBtn");
+
+    if (!qTextEl || !choicesEl || !interviewModSelect) return;
+
+    var sessionQs = [];
+    var idx = 0;
+    var selectedAns = "";
+    var levelNames = { 1: "مستوى 1 · أساسي", 2: "مستوى 2 · تطبيقي", 3: "مستوى 3 · تشخيصي" };
+
+    function loadInteractiveBatch(){
+      var mid = interviewModSelect.value || (mods[0] && mods[0].id);
+      var lv = interviewLevelSelect ? interviewLevelSelect.value : "all";
+      var pool = (typeof B.pickQuestions === "function")
+        ? B.pickQuestions(mid, 6, lv)
+        : ((typeof B.qs === "function" ? B.qs(mid) : []).slice(0, 6));
+      sessionQs = Array.isArray(pool) ? pool : [];
+      idx = 0;
+      renderCurrent();
+    }
+
+    function renderCurrent(){
+      selectedAns = "";
+      hintBox.classList.add("hide");
+      explainBox.classList.add("hide");
+      hintBox.textContent = "";
+      explainBox.innerHTML = "";
+      choicesEl.innerHTML = "";
+      metaEl.innerHTML = "";
+
+      if (!sessionQs.length) {
+        progressEl.textContent = "لا توجد أسئلة متاحة";
+        qTextEl.textContent = "اختر وحدة أخرى أو أضف أسئلة لها في بنك الأسئلة.";
+        return;
+      }
+
+      var item = sessionQs[idx];
+      var qType = item[1] === "pr" ? "عملي / تشخيص" : "نظري / مفاهيم";
+      var qLv = levelNames[item[2]] || ("مستوى " + (item[2] || 2));
+      var qPrompt = item[3] || "";
+      var correctAns = (item[4] && item[4][0]) || "";
+      var opts = (typeof B.shuffle === "function") ? B.shuffle(item[4] || []) : (item[4] || []).slice();
+      var explanation = item[5] || "";
+
+      progressEl.textContent = "سؤال " + (idx + 1) + " من " + sessionQs.length;
+
+      [qLv, qType].forEach(function(tag){
+        var b = document.createElement("span");
+        b.className = "badge";
+        b.textContent = tag;
+        metaEl.appendChild(b);
+      });
+
+      qTextEl.textContent = qPrompt;
+
+      opts.forEach(function(optStr){
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab-btn";
+        btn.style.textAlign = "right";
+        btn.textContent = optStr;
+        btn.addEventListener("click", function(){
+          selectedAns = optStr;
+          choicesEl.querySelectorAll("button").forEach(function(x){
+            x.classList.toggle("active", x === btn);
+          });
+        });
+        choicesEl.appendChild(btn);
+      });
+
+      hintBtn.onclick = function(){
+        hintBox.classList.remove("hide");
+        hintBox.textContent = "تلميح: ركّز على " + qType + " وقارن بين الخيارات المتقاربة في نفس السياق التقني.";
+      };
+
+      checkBtn.onclick = function(){
+        explainBox.classList.remove("hide");
+        if (!selectedAns) {
+          explainBox.innerHTML = "<strong>اختر إجابة أولاً</strong> ثم اضغط تحقق لعرض النتيجة والشرح.";
+          return;
+        }
+        var isOk = selectedAns === correctAns;
+        explainBox.innerHTML =
+          "<div><strong>" + (isOk ? "إجابة صحيحة ✓" : "محاولة جيدة — الإجابة الصحيحة هي: " + correctAns) + "</strong></div>" +
+          (explanation ? "<div class='sub' style='margin-top:6px'>" + explanation + "</div>" : "");
+      };
+
+      nextBtn.onclick = function(){
+        if (idx + 1 < sessionQs.length) {
+          idx += 1;
+          renderCurrent();
+        } else {
+          loadInteractiveBatch();
+        }
+      };
+    }
+
+    interviewModSelect.addEventListener("change", loadInteractiveBatch);
+    if (interviewLevelSelect) interviewLevelSelect.addEventListener("change", loadInteractiveBatch);
+    if (regenBtn) regenBtn.addEventListener("click", loadInteractiveBatch);
+
+    loadInteractiveBatch();
+  })();
 
   var secondsElapsed = 0, timerHandle = null;
   function formatTime(sec){ return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0"); }
