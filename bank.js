@@ -157,6 +157,12 @@ function client(){
   return sb;
 }
 
+function normalizeRole(r){
+  var v=(r||"student").toString().trim().toLowerCase();
+  if(v==="manager"||v==="admin")return "manager";
+  return "student";
+}
+
 function normalizeStatus(st){
   return (st||"pending").toString().trim().toLowerCase();
 }
@@ -180,8 +186,12 @@ async function blockUnapprovedSession(st){
 
 function cacheUserSession(user,profileRow){
   var email=(user&&user.email)||"";
-  var role=(profileRow&&profileRow.role)||"student";
+  var role=normalizeRole(profileRow&&profileRow.role);
   var st=role==="manager"?"approved":normalizeStatus(profileRow&&profileRow.status);
+  if(st!=="approved"){
+    Auth.clear();
+    return null;
+  }
   var prof={
     username:email,
     email:email,
@@ -228,7 +238,7 @@ var Auth={
         if(session&&session.user){
           try{
             var pRow=await fetchOrCreateProfile(session.user);
-            var role=(pRow&&pRow.role)||"student";
+            var role=normalizeRole(pRow&&pRow.role);
             var st=role==="manager"?"approved":normalizeStatus(pRow&&pRow.status);
             if(st!=="approved"){
               Auth.clear();
@@ -256,13 +266,17 @@ var Auth={
   profile:function(){
     if(hasSupabase()){
       var p=jp(LS.get("acad_profile"),null);
-      if(!p||!p.email)return null;
-      var st=p.role==="manager"?"approved":normalizeStatus(p.status);
-      if(st!=="approved")return null;
-      return Object.assign({},p,{status:st});
+      if(!p||!p.email||!p.status)return null;
+      var role=normalizeRole(p.role);
+      var st=role==="manager"?"approved":normalizeStatus(p.status);
+      if(st!=="approved"){
+        Auth.clear();
+        return null;
+      }
+      return Object.assign({},p,{role:role,status:st});
     }
     if(LS.get("acad_mode")==="server"){var sp=jp(LS.get("acad_profile"),null);return(sp&&LS.get("acad_token"))?sp:null}
-    var u=Auth.users()[Auth.current()];return u?{username:Auth.current(),name:u.name,role:u.role,status:u.status||"approved"}:null},
+    var u=Auth.users()[Auth.current()];return u?{username:Auth.current(),name:u.name,role:normalizeRole(u.role),status:u.status||"approved"}:null},
   require:function(){var p=Auth.profile();if(!p){location.replace("login.html");return null}return p},
   logout:function(){
     var go=function(){Auth.clear();location.replace("login.html")};
@@ -291,7 +305,7 @@ var Auth={
         if(res.error)throw new Error(res.error.message||"تعذر إنشاء الحساب.");
         if(res.data&&res.data.session&&res.data.user){
           var pRow=await fetchOrCreateProfile(res.data.user,name);
-          var role=(pRow&&pRow.role)||"student";
+          var role=normalizeRole(pRow&&pRow.role);
           var st=role==="manager"?"approved":normalizeStatus(pRow&&pRow.status);
           if(st!=="approved"){
             Auth.clear();
@@ -321,7 +335,7 @@ var Auth={
       return client().auth.signInWithPassword({email:email,password:pw||""}).then(async function(res){
         if(res.error)return false;
         var pRow=await fetchOrCreateProfile(res.data.user);
-        var role=(pRow&&pRow.role)||"student";
+        var role=normalizeRole(pRow&&pRow.role);
         var st=role==="manager"?"approved":normalizeStatus(pRow&&pRow.status);
         if(st!=="approved"){
           await blockUnapprovedSession(st);
@@ -331,7 +345,7 @@ var Auth={
       });
     }
     var u=Auth.users()[email];if(!u)return Promise.resolve(false);
-    var stLocal=u.role==="manager"?"approved":normalizeStatus(u.status);
+    var stLocal=normalizeRole(u.role)==="manager"?"approved":normalizeStatus(u.status);
     if(stLocal!=="approved")return Promise.reject(statusBlockMessage(stLocal));
     return Auth.hash(pw||"",Auth.unb64(u.salt)).then(function(h){if(h!==u.hash)return false;LS.set("acad_session",email);return true});
   },
@@ -362,7 +376,7 @@ var Auth={
           if(res.error)throw new Error(res.error.message);
           return (res.data||[]).map(function(row){
             var d=merge({},row.progress||{});
-            var role=row.role||"student";
+            var role=normalizeRole(row.role);
             var st=role==="manager"?"approved":normalizeStatus(row.status);
             return {
               id:row.id,
@@ -375,7 +389,7 @@ var Auth={
           });
         });
       }
-      var us=Auth.users();return Promise.resolve(Object.keys(us).map(function(k){return {username:k,name:us[k].name,role:us[k].role,status:us[k].status||"approved",data:Auth.dataOf(k)}}));
+      var us=Auth.users();return Promise.resolve(Object.keys(us).map(function(k){return {username:k,name:us[k].name,role:normalizeRole(us[k].role),status:us[k].status||"approved",data:Auth.dataOf(k)}}));
     },
     setStatus:function(u,nextStatus,id){
       var st=normalizeStatus(nextStatus);
@@ -395,14 +409,15 @@ var Auth={
       var us=Auth.users();delete us[u];Auth.saveUsers(us);LS.del("acad:u:"+u);return Promise.resolve();
     },
     setRole:function(u,role){
+      var cleanRole=normalizeRole(role);
       if(hasSupabase()){
-        var patch={role:role,updated_at:new Date().toISOString()};
-        if(role==="manager")patch.status="approved";
+        var patch={role:cleanRole,updated_at:new Date().toISOString()};
+        if(cleanRole==="manager")patch.status="approved";
         return client().from("profiles").update(patch).eq("email",u).then(function(res){
           if(res.error)throw new Error(res.error.message);
         });
       }
-      var us=Auth.users();if(us[u])us[u].role=role;Auth.saveUsers(us);return Promise.resolve();
+      var us=Auth.users();if(us[u])us[u].role=cleanRole;Auth.saveUsers(us);return Promise.resolve();
     }
   }
 };
@@ -448,7 +463,7 @@ var Store={
       var session=s&&s.data&&s.data.session;
       if(!session||!session.user)return false;
       var pRow=await fetchOrCreateProfile(session.user);
-      var role=(pRow&&pRow.role)||"student";
+      var role=normalizeRole(pRow&&pRow.role);
       var st=role==="manager"?"approved":normalizeStatus(pRow&&pRow.status);
       if(st!=="approved"){
         Auth.clear();
