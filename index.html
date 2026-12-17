@@ -105,6 +105,9 @@
     border-radius: 8px;
     border: 1px dashed rgba(15, 90, 74, 0.35);
   }
+  .hide {
+    display: none !important;
+  }
 </style>
 </head>
 <body>
@@ -115,6 +118,7 @@
       <div class="sub" id="userInfo"></div>
     </div>
     <div class="row" id="navActions">
+      <a class="btn alt hide" id="interviewPageLink" href="interview.html">تقييم المقابلات</a>
       <a class="btn alt hide" id="adminLink" href="admin.html">إدارة الحسابات</a>
       <button class="btn alt" id="logoutBtn" type="button">تسجيل الخروج</button>
     </div>
@@ -192,6 +196,7 @@
         <div class="row" style="gap:10px;margin-top:12px">
           <select class="search-input" id="interviewModSelect"></select>
           <a class="btn" id="startInterviewBtn" href="#">بدء المقابلة</a>
+          <a class="btn alt hide" id="openInterviewToolBtn" href="interview.html">تقييم مرشح (للمدير)</a>
           <button class="btn alt" type="button" id="toggleChecklistBtn">قائمة نقاط المقابلة</button>
         </div>
 
@@ -223,13 +228,17 @@
   if (!me) return;
 
   var mods = Array.isArray(B.MODS) ? B.MODS : [];
-  var userData = (me && me.data) || {};
+  var stData = (B.Store && typeof B.Store.get === "function") ? B.Store.get() : {};
+  var userData = Object.assign({}, (me && me.data) || {}, stData || {});
   var readMap = userData.read || {};
+  var doneMap = userData.done || {};
   var testsMap = userData.tests || {};
   var userKey = "acad_last_mod_" + (me.id || me.username || me.email || "guest");
 
   var userInfo = document.getElementById("userInfo");
   var adminLink = document.getElementById("adminLink");
+  var interviewPageLink = document.getElementById("interviewPageLink");
+  var openInterviewToolBtn = document.getElementById("openInterviewToolBtn");
   var logoutBtn = document.getElementById("logoutBtn");
   var welcomeTitle = document.getElementById("welcomeTitle");
   var modsGrid = document.getElementById("modsGrid");
@@ -260,14 +269,42 @@
 
   var currentFilter = "all";
 
+  function getModUrl(m, mode){
+    var base = (m && m.lesson) ? m.lesson : ("module.html?mod=" + encodeURIComponent(m.id));
+    if (mode) {
+      base += (base.indexOf("?") === -1 ? "?" : "&") + "mode=" + encodeURIComponent(mode);
+    }
+    return base;
+  }
+
+  function isModCompleted(m){
+    var idx = mods.indexOf(m);
+    var lessonKey = idx >= 0 ? ("l" + (idx + 1)) : "";
+    return Boolean(
+      (testsMap && testsMap[m.id] && testsMap[m.id].passed) ||
+      (doneMap && (doneMap[m.id] || (lessonKey && doneMap[lessonKey])))
+    );
+  }
+
+  function isModStarted(m){
+    var idx = mods.indexOf(m);
+    var lessonKey = idx >= 0 ? ("l" + (idx + 1)) : "";
+    return Boolean(
+      (readMap && (readMap[m.id] || (lessonKey && readMap[lessonKey]))) ||
+      (testsMap && testsMap[m.id])
+    );
+  }
+
   if (userInfo) {
     userInfo.textContent = (me.name || me.username || "") + (me.role === "manager" ? " · مدير" : " · متدرب");
   }
   if (welcomeTitle && me.name) {
     welcomeTitle.textContent = "مرحباً بك، " + me.name;
   }
-  if (adminLink && me.role === "manager") {
-    adminLink.classList.remove("hide");
+  if (me.role === "manager") {
+    if (adminLink) adminLink.classList.remove("hide");
+    if (interviewPageLink) interviewPageLink.classList.remove("hide");
+    if (openInterviewToolBtn) openInterviewToolBtn.classList.remove("hide");
   }
   if (logoutBtn && typeof A.logout === "function") {
     logoutBtn.addEventListener("click", function(){
@@ -284,15 +321,14 @@
     try { return localStorage.getItem(userKey) || ""; } catch (e) { return ""; }
   }
 
-  function getModStatus(modId){
-    var t = testsMap && testsMap[modId];
-    var isRead = Boolean(readMap && readMap[modId]);
-    if (t && t.passed) return { key: "passed", label: "ناجح", ok: true, best: t.best };
-    if (isRead || t) return { key: "progress", label: "قيد التقدم", ok: false, best: t && t.best };
+  function getModStatus(m){
+    var t = testsMap && testsMap[m.id];
+    var best = (t && typeof t.best === "number") ? t.best : null;
+    if (isModCompleted(m)) return { key: "passed", label: "ناجح", ok: true, best: best };
+    if (isModStarted(m)) return { key: "progress", label: "قيد التقدم", ok: false, best: best };
     return { key: "new", label: "جديد", ok: false, best: null };
   }
 
-  // 1) استكمل من حيث توقفت
   function renderResumeCard(){
     if (!resumeTitle || !resumeDesc || !resumeBtn) return;
     if (!mods.length) {
@@ -305,30 +341,29 @@
     var lastId = getLastModId();
     var targetMod = mods.find(function(m){ return String(m.id) === String(lastId); });
     if (!targetMod) {
-      targetMod = mods.find(function(m){ return getModStatus(m.id).key !== "passed"; }) || mods[0];
+      targetMod = mods.find(function(m){ return getModStatus(m).key !== "passed"; }) || mods[0];
     }
 
     resumeTitle.textContent = targetMod.title || targetMod.id;
-    resumeDesc.textContent = targetMod.desc || "تابع دراستك في هذه الوحدة.";
-    resumeBtn.href = "module.html?mod=" + encodeURIComponent(targetMod.id);
+    resumeDesc.textContent = "تابع دراستك في هذه الوحدة (" + (targetMod.lesson || targetMod.id) + ").";
+    resumeBtn.href = getModUrl(targetMod);
     resumeBtn.classList.remove("hide");
     resumeBtn.addEventListener("click", function(){
       rememberLastMod(targetMod.id);
     });
   }
 
-  // 2) نقطة ضعف مقترحة للمراجعة
   function renderWeaknessCard(){
     if (!weaknessTitle || !weaknessDesc || !weaknessBtn) return;
     if (!mods.length) {
       weaknessTitle.textContent = "لا توجد بيانات كافية";
-      weaknessDesc.textContent = "ابدأ بحل الاختبارات لتحديد نقاط المراجعة.";
+      weaknessDesc.textContent = "ابدأ بحل الدروس والاختبارات لتحديد نقاط المراجعة.";
       weaknessBtn.classList.add("hide");
       return;
     }
 
     var candidates = mods.map(function(m){
-      var st = getModStatus(m.id);
+      var st = getModStatus(m);
       var score = typeof st.best === "number" ? st.best : -1;
       var priority = 0;
       if (score >= 0 && !st.ok) priority = 100 - score + 50;
@@ -339,8 +374,8 @@
     }).sort(function(a, b){ return b.priority - a.priority; });
 
     var topWeak = candidates[0];
-    if (topWeak && topWeak.status.key === "passed" && topWeak.score >= 80) {
-      weaknessTitle.textContent = "أداؤك ممتاز في جميع الوحدات";
+    if (topWeak && topWeak.status.key === "passed" && (topWeak.score < 0 || topWeak.score >= 80)) {
+      weaknessTitle.textContent = "أداؤك ممتاز في الوحدات";
       weaknessDesc.textContent = "يمكنك عمل مراجعة سريعة لوضع المقابلة لتثبيت المعلومات.";
       weaknessBtn.textContent = "مراجعة المقابلة";
       weaknessBtn.href = "#tab-interview";
@@ -353,36 +388,34 @@
       weaknessTitle.textContent = m.title || m.id;
       weaknessDesc.textContent = topWeak.score >= 0
         ? "أفضل نتيجة حالية: " + topWeak.score + "% · يُنصح بمراجعتها قبل المقابلة."
-        : "لم تكمل هذه الوحدة أو اختبارها بعد · مراجعتها تقوّي جاهزيتك.";
+        : "لم تكمل هذه الوحدة بعد · مراجعتها تقوّي جاهزيتك.";
       weaknessBtn.textContent = "مراجعة الوحدة";
-      weaknessBtn.href = "module.html?mod=" + encodeURIComponent(m.id);
+      weaknessBtn.href = getModUrl(m);
       weaknessBtn.onclick = function(){ rememberLastMod(m.id); };
     }
   }
 
-  // 3) مؤشر جاهزية المقابلة
   function renderReadiness(){
     if (!readinessPct || !readinessNote || !readinessBar) return;
     var total = mods.length || 1;
-    var readCount = mods.filter(function(m){ return Boolean(readMap && readMap[m.id]); }).length;
-    var passedCount = mods.filter(function(m){ return Boolean(testsMap && testsMap[m.id] && testsMap[m.id].passed); }).length;
+    var startedCount = mods.filter(function(m){ return isModStarted(m); }).length;
+    var completedCount = mods.filter(function(m){ return isModCompleted(m); }).length;
 
-    var rawScore = Math.round(((readCount * 0.35 + passedCount * 0.65) / total) * 100);
+    var rawScore = Math.round(((startedCount * 0.35 + completedCount * 0.65) / total) * 100);
     var pct = Math.max(0, Math.min(100, rawScore));
 
     readinessPct.textContent = pct + "%";
     readinessBar.style.width = pct + "%";
 
     if (pct >= 80) {
-      readinessNote.textContent = "جاهزية عالية للمقابلة (" + passedCount + "/" + total + " اختبارات ناجحة).";
+      readinessNote.textContent = "جاهزية عالية للمقابلة (" + completedCount + "/" + total + " وحدات مكتملة).";
     } else if (pct >= 45) {
-      readinessNote.textContent = "جاهزية متوسطة؛ أكمل المزيد من الاختبارات لرفع النسبة.";
+      readinessNote.textContent = "جاهزية متوسطة؛ أكمل المزيد من الدروس لرفع النسبة.";
     } else {
-      readinessNote.textContent = "بداية جيدة؛ اقرأ الوحدات وحل الاختبارات لرفع الجاهزية.";
+      readinessNote.textContent = "بداية جيدة؛ ابدأ بالدروس لرفع مؤشر الجاهزية.";
     }
   }
 
-  // إدارة التبويبات + اختصار لوحة المفاتيح
   var tabBtns = document.querySelectorAll(".tab-btn");
   var tabPanels = {
     courses: document.getElementById("tab-courses"),
@@ -415,17 +448,16 @@
     else if (e.key === "3") activateTab("interview");
   });
 
-  // 4) تبويب الكورسات + فلتر سريع لحالة الوحدات
   function renderCourses(){
     if (!modsGrid) return;
     var q = ((courseSearch && courseSearch.value) || "").trim().toLowerCase();
     var filtered = mods.filter(function(m){
-      var st = getModStatus(m.id);
+      var st = getModStatus(m);
       if (currentFilter !== "all" && st.key !== currentFilter) return false;
       if (!q) return true;
       var title = String(m.title || m.id || "").toLowerCase();
-      var desc = String(m.desc || "").toLowerCase();
-      return title.indexOf(q) !== -1 || desc.indexOf(q) !== -1;
+      var lesson = String(m.lesson || "").toLowerCase();
+      return title.indexOf(q) !== -1 || lesson.indexOf(q) !== -1;
     });
 
     modsGrid.innerHTML = "";
@@ -438,7 +470,7 @@
     }
 
     filtered.forEach(function(m){
-      var st = getModStatus(m.id);
+      var st = getModStatus(m);
       var card = document.createElement("div");
       card.className = "card";
 
@@ -447,7 +479,7 @@
 
       var desc = document.createElement("p");
       desc.className = "sub";
-      desc.textContent = m.desc || "";
+      desc.textContent = "ملف الدرس: " + (m.lesson || m.id);
 
       var meta = document.createElement("div");
       meta.className = "mod-meta";
@@ -465,7 +497,7 @@
 
       var link = document.createElement("a");
       link.className = "btn";
-      link.href = "module.html?mod=" + encodeURIComponent(m.id);
+      link.href = getModUrl(m);
       link.textContent = "فتح الوحدة";
       link.addEventListener("click", function(){ rememberLastMod(m.id); });
 
@@ -492,21 +524,18 @@
     });
   }
 
-  // تبويب الإنجازات
   function renderAchievements(){
     if (!statsGrid || !achievementsList) return;
     var totalMods = mods.length;
-    var readCount = Object.keys(readMap || {}).length;
-    var passedCount = mods.filter(function(m){
-      return testsMap && testsMap[m.id] && testsMap[m.id].passed;
-    }).length;
-    var pct = totalMods > 0 ? Math.round((passedCount / totalMods) * 100) : 0;
+    var completedCount = mods.filter(function(m){ return isModCompleted(m); }).length;
+    var doneKeysCount = Object.keys(doneMap || {}).filter(function(k){ return Boolean(doneMap[k]); }).length;
+    var pct = totalMods > 0 ? Math.round((completedCount / totalMods) * 100) : 0;
 
     statsGrid.innerHTML = "";
     var cardsData = [
       { label: "نسبة الإنجاز", val: pct + "%" },
-      { label: "الاختبارات الناجحة", val: passedCount + " / " + totalMods },
-      { label: "الوحدات المقروءة", val: String(readCount) }
+      { label: "الوحدات المكتملة", val: completedCount + " / " + totalMods },
+      { label: "الدروس المنجزة", val: String(doneKeysCount) }
     ];
 
     cardsData.forEach(function(item){
@@ -525,7 +554,7 @@
 
     achievementsList.innerHTML = "";
     mods.forEach(function(m){
-      var st = getModStatus(m.id);
+      var st = getModStatus(m);
       var itemCard = document.createElement("div");
       itemCard.className = "card";
       var h = document.createElement("h4");
@@ -539,7 +568,6 @@
     });
   }
 
-  // 5) تبويب وضع المقابلة + وضع التركيز والمؤقت ونقاط التدريب
   function renderInterview(){
     if (!interviewModSelect || !startInterviewBtn || !interviewCards) return;
     interviewModSelect.innerHTML = "";
@@ -557,11 +585,11 @@
       title.textContent = m.title || m.id;
       var desc = document.createElement("p");
       desc.className = "sub";
-      desc.textContent = m.desc || "مراجعة سريعة للأسئلة والمفاهيم الأساسية في هذا القسم.";
+      desc.textContent = "مراجعة عملية وسريعة لمحور " + (m.title || m.id) + ".";
       var btn = document.createElement("a");
       btn.className = "btn";
-      btn.href = "module.html?mod=" + encodeURIComponent(m.id) + "&mode=interview";
-      btn.textContent = "دخول وضع المقابلة";
+      btn.href = getModUrl(m, "interview");
+      btn.textContent = "فتح الوحدة للمراجعة";
       btn.addEventListener("click", function(){ rememberLastMod(m.id); });
       card.appendChild(title);
       card.appendChild(desc);
@@ -570,12 +598,94 @@
     });
 
     function syncInterviewHref(){
-      var chosen = interviewModSelect.value;
-      startInterviewBtn.href = chosen
-        ? "module.html?mod=" + encodeURIComponent(chosen) + "&mode=interview"
-        : "#";
+      var chosenId = interviewModSelect.value;
+      var chosenMod = mods.find(function(x){ return String(x.id) === String(chosenId); });
+      startInterviewBtn.href = chosenMod ? getModUrl(chosenMod, "interview") : "interview.html";
     }
     interviewModSelect.addEventListener("change", syncInterviewHref);
     startInterviewBtn.addEventListener("click", function(){
       if (interviewModSelect.value) rememberLastMod(interviewModSelect.value);
     });
+    syncInterviewHref();
+  }
+
+  var secondsElapsed = 0;
+  var timerHandle = null;
+  function formatTime(sec){
+    var m = String(Math.floor(sec / 60)).padStart(2, "0");
+    var s = String(sec % 60).padStart(2, "0");
+    return m + ":" + s;
+  }
+  if (toggleTimerBtn && interviewTimer) {
+    toggleTimerBtn.addEventListener("click", function(){
+      if (timerHandle) {
+        clearInterval(timerHandle);
+        timerHandle = null;
+        toggleTimerBtn.textContent = "استئناف المؤقت";
+      } else {
+        timerHandle = setInterval(function(){
+          secondsElapsed += 1;
+          interviewTimer.textContent = formatTime(secondsElapsed);
+        }, 1000);
+        toggleTimerBtn.textContent = "إيقاف المؤقت";
+      }
+    });
+  }
+  if (focusModeBtn) {
+    focusModeBtn.addEventListener("click", function(){
+      document.body.classList.toggle("focus-mode");
+      focusModeBtn.textContent = document.body.classList.contains("focus-mode")
+        ? "إنهاء وضع التركيز"
+        : "وضع التركيز";
+    });
+  }
+  if (toggleChecklistBtn && interviewChecklist) {
+    toggleChecklistBtn.addEventListener("click", function(){
+      interviewChecklist.classList.toggle("hide");
+    });
+  }
+
+  renderResumeCard();
+  renderWeaknessCard();
+  renderReadiness();
+  renderCourses();
+  renderAchievements();
+  renderInterview();
+
+  function showBanner(count){
+    if (!count || count < 1) return;
+    if (document.getElementById("pending-req-banner")) return;
+    var bar = document.createElement("div");
+    bar.id = "pending-req-banner";
+    bar.className = "card";
+    bar.style.margin = "10px auto";
+    bar.style.maxWidth = "960px";
+    bar.style.display = "flex";
+    bar.style.justifyContent = "space-between";
+    bar.style.alignItems = "center";
+    bar.style.gap = "10px";
+
+    var txt = document.createElement("span");
+    txt.textContent = "يوجد (" + count + ") طلب تسجيل جديد بانتظار موافقتك.";
+
+    var link = document.createElement("a");
+    link.className = "btn";
+    link.href = "admin.html";
+    link.textContent = "مراجعة الطلبات";
+
+    bar.appendChild(txt);
+    bar.appendChild(link);
+    var target = appRoot || document.querySelector("main") || document.body;
+    target.insertBefore(bar, target.firstChild);
+  }
+
+  if (me.role === "manager" && A.admin && typeof A.admin.list === "function") {
+    A.admin.list().then(function(list){
+      var pending = (list || []).filter(function(u){ return (u.status || "approved") === "pending"; });
+      showBanner(pending.length);
+    }).catch(function(){});
+  }
+})();
+</script>
+</body>
+</html>
