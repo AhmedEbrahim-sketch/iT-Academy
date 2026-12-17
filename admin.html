@@ -12,6 +12,7 @@
   <a class="back" href="index.html">← العودة للمنصة</a>
   <h1>إدارة الحسابات</h1>
   <p class="sub" id="where"></p>
+  <div id="errBox" class="card hide" style="border-color:var(--bad);color:var(--bad);margin-bottom:10px"></div>
   <div id="v"></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -21,33 +22,29 @@
 <script src="content4.js"></script>
 <script>
 (function(){
-  var B=window.BANK,A=B.Auth,root=document.getElementById("v");
+  var B=window.BANK,A=B.Auth,root=document.getElementById("v"),errBox=document.getElementById("errBox");
   var P=A.require();if(!P)return;
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  function clearErr(){errBox.className="card hide";errBox.textContent=""}
+  function fail(e){
+    var msg=(e&&(e.message||e.error_description))||String(e)||"تعذر تنفيذ العملية.";
+    errBox.className="card";
+    errBox.textContent="تنبيه: "+msg;
+  }
   document.getElementById("where").textContent=A.serverMode()?"الحسابات محفوظة على الخادم. متاحة لحساب المدير.":"الحسابات والنتائج على هذا الجهاز فقط. متاحة لحساب المدير.";
   if(P.role!=="manager"){root.appendChild(el("div","card","الصفحة دي متاحة لحساب المدير فقط."));return}
   var ALLM=B.MODS.map(function(m){return m.id}),cache=[],onlyPending=false;
-  function fail(e){root.appendChild(el("div","card",String(e)))}
 
   function getStatus(us){
-    return us.status || "approved";
+    return (us&&us.status)||"approved";
   }
 
   function setStatus(us, nextStatus){
-    var sb = B.sb || A.sb || window.supabaseClient;
+    clearErr();
     if(A.admin && typeof A.admin.setStatus === "function"){
       return A.admin.setStatus(us.username, nextStatus, us.id);
     }
-    if(sb && sb.from){
-      var q = sb.from("profiles").update({ status: nextStatus });
-      if(us.id) q = q.eq("id", us.id);
-      else q = q.eq("username", us.username);
-      return q.then(function(res){
-        if(res.error) throw res.error;
-      });
-    }
-    us.status = nextStatus;
-    return Promise.resolve();
+    return Promise.reject(new Error("دالة تحديث الحالة غير متوفرة."));
   }
 
   function draw(){
@@ -94,7 +91,7 @@
         var acc=el("button","btn","قبول");
         acc.addEventListener("click",function(){
           acc.disabled=true;
-          setStatus(us,"approved").then(render,function(e){acc.disabled=false;fail(e)});
+          setStatus(us,"approved").then(function(){return render()},function(e){acc.disabled=false;fail(e)});
         });
         a.appendChild(acc);
         a.appendChild(document.createTextNode(" "));
@@ -104,7 +101,7 @@
         var rej=el("button","btn alt","رفض");
         rej.addEventListener("click",function(){
           rej.disabled=true;
-          setStatus(us,"rejected").then(render,function(e){rej.disabled=false;fail(e)});
+          setStatus(us,"rejected").then(function(){return render()},function(e){rej.disabled=false;fail(e)});
         });
         a.appendChild(rej);
         a.appendChild(document.createTextNode(" "));
@@ -122,17 +119,17 @@
       if(u!==P.username){
         a.appendChild(document.createTextNode(" "));
         var rb=el("button","btn alt",us.role==="manager"?"تحويل لمتدرب":"ترقية لمدير");
-        rb.addEventListener("click",function(){A.admin.setRole(u,us.role==="manager"?"student":"manager").then(render,fail)});a.appendChild(rb);
+        rb.addEventListener("click",function(){A.admin.setRole(u,us.role==="manager"?"student":"manager").then(function(){return render()},fail)});a.appendChild(rb);
         a.appendChild(document.createTextNode(" "));
         var dl=el("button","btn alt","حذف");
-        dl.addEventListener("click",function(){if(dl.dataset.s){A.admin.remove(u).then(render,fail)}else{dl.dataset.s=1;dl.textContent="تأكيد الحذف"}});a.appendChild(dl);
+        dl.addEventListener("click",function(){if(dl.dataset.s){A.admin.remove(u).then(function(){return render()},fail)}else{dl.dataset.s=1;dl.textContent="تأكيد الحذف"}});a.appendChild(dl);
       }
       r.appendChild(a);c.appendChild(r);root.appendChild(c);
     });
   }
 
   function render(){
-    A.admin.list().then(function(list){
+    return A.admin.list().then(function(list){
       cache=list;
       draw();
     },fail);
