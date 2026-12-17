@@ -7,6 +7,82 @@
 <title>المنصة التدريبية</title>
 <link rel="stylesheet" href="app.css">
 <style>
+  /* خلفية خاصة بتكنولوجيا المعلومات والشبكات */
+  body.it-net-bg {
+    position: relative;
+    background-attachment: fixed;
+    background-image:
+      radial-gradient(circle at 18% 22%, rgba(15, 90, 74, 0.14) 0, rgba(15, 90, 74, 0.14) 3px, transparent 4px),
+      radial-gradient(circle at 78% 28%, rgba(224, 162, 28, 0.16) 0, rgba(224, 162, 28, 0.16) 3px, transparent 4px),
+      radial-gradient(circle at 42% 72%, rgba(15, 90, 74, 0.14) 0, rgba(15, 90, 74, 0.14) 3px, transparent 4px),
+      radial-gradient(circle at 85% 78%, rgba(15, 90, 74, 0.12) 0, rgba(15, 90, 74, 0.12) 2.5px, transparent 3.5px),
+      linear-gradient(128deg, transparent 49.5%, rgba(15, 90, 74, 0.08) 50%, transparent 50.5%),
+      linear-gradient(28deg, transparent 49.6%, rgba(15, 90, 74, 0.06) 50%, transparent 50.4%),
+      linear-gradient(to right, rgba(15, 90, 74, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(15, 90, 74, 0.06) 1px, transparent 1px);
+    background-size:
+      280px 280px,
+      320px 320px,
+      260px 260px,
+      240px 240px,
+      220px 220px,
+      240px 240px,
+      28px 28px,
+      28px 28px;
+  }
+  body.it-net-bg.bg-topology {
+    background-image:
+      radial-gradient(circle, rgba(15, 90, 74, 0.22) 2px, transparent 2.5px),
+      linear-gradient(90deg, rgba(15, 90, 74, 0.08) 1px, transparent 1px),
+      linear-gradient(rgba(15, 90, 74, 0.08) 1px, transparent 1px),
+      radial-gradient(circle at 85% 15%, rgba(15, 90, 74, 0.12), transparent 45%);
+    background-size: 56px 56px, 56px 56px, 56px 56px, 100% 100%;
+  }
+  body.it-net-bg.bg-soft {
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(15, 90, 74, 0.11), transparent 42%),
+      radial-gradient(circle at 88% 82%, rgba(224, 162, 28, 0.10), transparent 45%),
+      linear-gradient(to right, rgba(15, 90, 74, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(15, 90, 74, 0.04) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+  }
+
+  /* أفاتار الحساب وشريط التخصيص */
+  .user-profile-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .avatar-circle {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #0f5a4a;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.95rem;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 2px solid rgba(224, 162, 28, 0.65);
+  }
+  .avatar-circle img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .custom-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  /* التبويبات والإضافات */
   .tabs-bar {
     display: flex;
     flex-wrap: wrap;
@@ -91,6 +167,7 @@
   .focus-mode header.top,
   .focus-mode #welcomeTitle,
   .focus-mode #welcomeSub,
+  .focus-mode .custom-bar,
   .focus-mode .tabs-bar,
   .focus-mode #interviewCards,
   .focus-mode #pending-req-banner {
@@ -110,11 +187,11 @@
   }
 </style>
 </head>
-<body>
+<body class="it-net-bg">
 <header class="top">
   <div class="wrap row">
     <div>
-      <strong id="brandTitle">المنصة التدريبية</strong>
+      <strong id="brandTitle">المنصة التدريبية · IT &amp; Networks</strong>
       <div class="sub" id="userInfo"></div>
     </div>
     <div class="row" id="navActions">
@@ -233,7 +310,10 @@
   var readMap = userData.read || {};
   var doneMap = userData.done || {};
   var testsMap = userData.tests || {};
-  var userKey = "acad_last_mod_" + (me.id || me.username || me.email || "guest");
+  var uid = (me && (me.id || me.email || me.username)) || "guest";
+  var userKey = "acad_last_mod_" + uid;
+  var avatarKey = "acad_avatar_" + uid;
+  var bgKey = "acad_bg_" + uid;
 
   var userInfo = document.getElementById("userInfo");
   var adminLink = document.getElementById("adminLink");
@@ -241,6 +321,7 @@
   var openInterviewToolBtn = document.getElementById("openInterviewToolBtn");
   var logoutBtn = document.getElementById("logoutBtn");
   var welcomeTitle = document.getElementById("welcomeTitle");
+  var welcomeCard = document.getElementById("welcomeCard");
   var modsGrid = document.getElementById("modsGrid");
   var courseSearch = document.getElementById("courseSearch");
   var statusFilters = document.getElementById("statusFilters");
@@ -269,6 +350,150 @@
 
   var currentFilter = "all";
 
+  if (userInfo) {
+    userInfo.textContent = (me.name || me.username || "") + (me.role === "manager" ? " · مدير" : " · متدرب");
+  }
+  if (welcomeTitle && me.name) {
+    welcomeTitle.textContent = "مرحباً بك، " + me.name;
+  }
+  if (me.role === "manager") {
+    if (adminLink) adminLink.classList.remove("hide");
+    if (interviewPageLink) interviewPageLink.classList.remove("hide");
+    if (openInterviewToolBtn) openInterviewToolBtn.classList.remove("hide");
+  }
+  if (logoutBtn && typeof A.logout === "function") {
+    logoutBtn.addEventListener("click", function(){
+      A.logout();
+    });
+  }
+
+  // أفاتار الحساب واختيار خلفية الشبكات
+  var avatarEl = document.createElement("div");
+  avatarEl.className = "avatar-circle";
+  avatarEl.id = "userAvatar";
+
+  if (userInfo && userInfo.parentNode) {
+    var pNode = userInfo.parentNode;
+    var boxWrap = document.createElement("div");
+    boxWrap.className = "user-profile-box";
+    pNode.insertBefore(boxWrap, userInfo);
+    boxWrap.appendChild(avatarEl);
+
+    var txtWrap = document.createElement("div");
+    txtWrap.appendChild(userInfo);
+    boxWrap.appendChild(txtWrap);
+  }
+
+  function getInitials(label){
+    var s = String(label || "م").trim();
+    if (!s) return "م";
+    var parts = s.split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return s.slice(0, 2).toUpperCase();
+  }
+
+  function renderAvatar(){
+    var savedImg = "";
+    try { savedImg = localStorage.getItem(avatarKey) || ""; } catch (e) {}
+    avatarEl.innerHTML = "";
+    if (savedImg) {
+      var img = document.createElement("img");
+      img.src = savedImg;
+      img.alt = me.name || "صورة الحساب";
+      avatarEl.appendChild(img);
+    } else {
+      avatarEl.textContent = getInitials(me.name || me.username || me.email);
+    }
+  }
+
+  function applyBg(bgMode){
+    document.body.classList.add("it-net-bg");
+    document.body.classList.remove("bg-topology", "bg-soft");
+    if (bgMode === "topology" || bgMode === "soft") {
+      document.body.classList.add("bg-" + bgMode);
+    }
+    try { localStorage.setItem(bgKey, bgMode || "nodes"); } catch (e) {}
+  }
+
+  if (welcomeCard) {
+    var cBar = document.createElement("div");
+    cBar.className = "custom-bar";
+
+    var bgSelect = document.createElement("select");
+    bgSelect.className = "search-input";
+    bgSelect.style.maxWidth = "225px";
+    bgSelect.setAttribute("aria-label", "نمط خلفية الشبكات");
+    [
+      { v: "nodes", t: "خلفية: مسارات وعقد IT" },
+      { v: "topology", t: "خلفية: شبكة توبولوجي" },
+      { v: "soft", t: "خلفية: هادئ متدرج" }
+    ].forEach(function(item){
+      var o = document.createElement("option");
+      o.value = item.v;
+      o.textContent = item.t;
+      bgSelect.appendChild(o);
+    });
+
+    var savedBg = "nodes";
+    try { savedBg = localStorage.getItem(bgKey) || "nodes"; } catch (e) {}
+    bgSelect.value = savedBg;
+    applyBg(savedBg);
+    bgSelect.addEventListener("change", function(){ applyBg(bgSelect.value); });
+
+    var fileInput = document.createElement("input");
+    fileInput.type = "file";
+    fileInput.accept = "image/*";
+    fileInput.className = "hide";
+
+    var upBtn = document.createElement("button");
+    upBtn.type = "button";
+    upBtn.className = "btn alt";
+    upBtn.textContent = "تغيير الأفاتار";
+    upBtn.addEventListener("click", function(){ fileInput.click(); });
+
+    var rmBtn = document.createElement("button");
+    rmBtn.type = "button";
+    rmBtn.className = "btn alt";
+    rmBtn.textContent = "إزالة الصورة";
+    rmBtn.addEventListener("click", function(){
+      try { localStorage.removeItem(avatarKey); } catch (e) {}
+      renderAvatar();
+    });
+
+    fileInput.addEventListener("change", function(){
+      var f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      var fr = new FileReader();
+      fr.onload = function(ev){
+        var im = new Image();
+        im.onload = function(){
+          var cv = document.createElement("canvas");
+          cv.width = 160;
+          cv.height = 160;
+          var cx = cv.getContext("2d");
+          var sz = Math.min(im.width, im.height);
+          var sx = (im.width - sz) / 2;
+          var sy = (im.height - sz) / 2;
+          cx.drawImage(im, sx, sy, sz, sz, 0, 0, 160, 160);
+          try { localStorage.setItem(avatarKey, cv.toDataURL("image/jpeg", 0.82)); } catch (er) {}
+          renderAvatar();
+        };
+        im.src = ev.target.result;
+      };
+      fr.readAsDataURL(f);
+    });
+
+    cBar.appendChild(bgSelect);
+    cBar.appendChild(upBtn);
+    cBar.appendChild(rmBtn);
+    cBar.appendChild(fileInput);
+
+    var tBar = welcomeCard.querySelector(".tabs-bar");
+    if (tBar) welcomeCard.insertBefore(cBar, tBar);
+    else welcomeCard.appendChild(cBar);
+  }
+  renderAvatar();
+
   function getModUrl(m, mode){
     var base = (m && m.lesson) ? m.lesson : ("module.html?mod=" + encodeURIComponent(m.id));
     if (mode) {
@@ -293,23 +518,6 @@
       (readMap && (readMap[m.id] || (lessonKey && readMap[lessonKey]))) ||
       (testsMap && testsMap[m.id])
     );
-  }
-
-  if (userInfo) {
-    userInfo.textContent = (me.name || me.username || "") + (me.role === "manager" ? " · مدير" : " · متدرب");
-  }
-  if (welcomeTitle && me.name) {
-    welcomeTitle.textContent = "مرحباً بك، " + me.name;
-  }
-  if (me.role === "manager") {
-    if (adminLink) adminLink.classList.remove("hide");
-    if (interviewPageLink) interviewPageLink.classList.remove("hide");
-    if (openInterviewToolBtn) openInterviewToolBtn.classList.remove("hide");
-  }
-  if (logoutBtn && typeof A.logout === "function") {
-    logoutBtn.addEventListener("click", function(){
-      A.logout();
-    });
   }
 
   function rememberLastMod(modId){
@@ -348,9 +556,7 @@
     resumeDesc.textContent = "تابع دراستك في هذه الوحدة (" + (targetMod.lesson || targetMod.id) + ").";
     resumeBtn.href = getModUrl(targetMod);
     resumeBtn.classList.remove("hide");
-    resumeBtn.addEventListener("click", function(){
-      rememberLastMod(targetMod.id);
-    });
+    resumeBtn.addEventListener("click", function(){ rememberLastMod(targetMod.id); });
   }
 
   function renderWeaknessCard(){
