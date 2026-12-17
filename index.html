@@ -6,6 +6,63 @@
 <meta name="theme-color" content="#0f5a4a">
 <title>المنصة التدريبية</title>
 <link rel="stylesheet" href="app.css">
+<style>
+  .tabs-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0;
+  }
+  .tab-btn {
+    border: 1px solid rgba(15, 90, 74, 0.25);
+    background: transparent;
+    color: inherit;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .tab-btn.active {
+    background: #0f5a4a;
+    color: #fff;
+    border-color: #0f5a4a;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stat-num {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-top: 4px;
+  }
+  .mod-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 12px;
+  }
+  .badge {
+    font-size: 0.8rem;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(15, 90, 74, 0.12);
+  }
+  .badge.ok {
+    background: rgba(22, 163, 74, 0.16);
+  }
+  .search-input {
+    width: 100%;
+    max-width: 340px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    background: transparent;
+    color: inherit;
+  }
+</style>
 </head>
 <body>
 <header class="top">
@@ -24,8 +81,37 @@
 <main class="wrap" id="appRoot">
   <section class="card" id="welcomeCard">
     <h1 id="welcomeTitle">مرحباً بك</h1>
-    <p class="sub" id="welcomeSub">اختر وحدة تدريبية للبدء أو متابعة التقدم.</p>
-    <div class="grid" id="modsGrid" style="margin-top:12px"></div>
+    <p class="sub" id="welcomeSub">تنقّل بين الكورسات، الإنجازات، ووضع المقابلة.</p>
+
+    <div class="tabs-bar" role="tablist" aria-label="أقسام المنصة">
+      <button class="tab-btn active" type="button" data-tab="courses">الكورسات</button>
+      <button class="tab-btn" type="button" data-tab="achievements">الإنجازات</button>
+      <button class="tab-btn" type="button" data-tab="interview">وضع المقابلة</button>
+    </div>
+
+    <div id="tab-courses" class="tab-panel">
+      <div class="row" style="margin-bottom:12px;gap:10px">
+        <input class="search-input" id="courseSearch" type="search" placeholder="ابحث عن كورس أو وحدة...">
+      </div>
+      <div class="grid" id="modsGrid"></div>
+    </div>
+
+    <div id="tab-achievements" class="tab-panel hide">
+      <div class="stats-grid" id="statsGrid"></div>
+      <div id="achievementsList" class="grid"></div>
+    </div>
+
+    <div id="tab-interview" class="tab-panel hide">
+      <div class="card" style="margin-bottom:12px">
+        <h3>وضع المقابلة</h3>
+        <p class="sub">اختر وحدة للبدء السريع في جلسة المراجعة أو الاختبار العملي للمقابلة.</p>
+        <div class="row" style="gap:10px;margin-top:10px">
+          <select class="search-input" id="interviewModSelect"></select>
+          <a class="btn" id="startInterviewBtn" href="#">بدء المقابلة</a>
+        </div>
+      </div>
+      <div class="grid" id="interviewCards"></div>
+    </div>
   </section>
 </main>
 
@@ -42,11 +128,22 @@
   var me = A.require();
   if (!me) return;
 
+  var mods = Array.isArray(B.MODS) ? B.MODS : [];
+  var userData = (me && me.data) || {};
+  var readMap = userData.read || {};
+  var testsMap = userData.tests || {};
+
   var userInfo = document.getElementById("userInfo");
   var adminLink = document.getElementById("adminLink");
   var logoutBtn = document.getElementById("logoutBtn");
   var welcomeTitle = document.getElementById("welcomeTitle");
   var modsGrid = document.getElementById("modsGrid");
+  var courseSearch = document.getElementById("courseSearch");
+  var statsGrid = document.getElementById("statsGrid");
+  var achievementsList = document.getElementById("achievementsList");
+  var interviewModSelect = document.getElementById("interviewModSelect");
+  var startInterviewBtn = document.getElementById("startInterviewBtn");
+  var interviewCards = document.getElementById("interviewCards");
   var appRoot = document.getElementById("appRoot");
 
   if (userInfo) {
@@ -64,27 +161,194 @@
     });
   }
 
-  if (modsGrid && Array.isArray(B.MODS)) {
+  // إدارة التبويبات
+  var tabBtns = document.querySelectorAll(".tab-btn");
+  var tabPanels = {
+    courses: document.getElementById("tab-courses"),
+    achievements: document.getElementById("tab-achievements"),
+    interview: document.getElementById("tab-interview")
+  };
+
+  function activateTab(tabName){
+    tabBtns.forEach(function(btn){
+      btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
+    });
+    Object.keys(tabPanels).forEach(function(key){
+      if (tabPanels[key]) {
+        tabPanels[key].classList.toggle("hide", key !== tabName);
+      }
+    });
+  }
+
+  tabBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      activateTab(btn.getAttribute("data-tab"));
+    });
+  });
+
+  function getModStatus(modId){
+    var t = testsMap && testsMap[modId];
+    var isRead = Boolean(readMap && readMap[modId]);
+    if (t && t.passed) return { label: "ناجح", ok: true, best: t.best };
+    if (isRead || t) return { label: "قيد التقدم", ok: false, best: t && t.best };
+    return { label: "جديد", ok: false, best: null };
+  }
+
+  // تبويب الكورسات
+  function renderCourses(filterText){
+    if (!modsGrid) return;
+    var q = (filterText || "").trim().toLowerCase();
+    var filtered = mods.filter(function(m){
+      if (!q) return true;
+      var title = String(m.title || m.id || "").toLowerCase();
+      var desc = String(m.desc || "").toLowerCase();
+      return title.indexOf(q) !== -1 || desc.indexOf(q) !== -1;
+    });
+
     modsGrid.innerHTML = "";
-    B.MODS.forEach(function(m){
+    if (!filtered.length) {
+      var empty = document.createElement("div");
+      empty.className = "card";
+      empty.textContent = "لا توجد وحدات مطابقة للبحث.";
+      modsGrid.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach(function(m){
+      var st = getModStatus(m.id);
+      var card = document.createElement("div");
+      card.className = "card";
+
+      var title = document.createElement("h3");
+      title.textContent = m.title || m.id;
+
+      var desc = document.createElement("p");
+      desc.className = "sub";
+      desc.textContent = m.desc || "";
+
+      var meta = document.createElement("div");
+      meta.className = "mod-meta";
+      var badge = document.createElement("span");
+      badge.className = "badge" + (st.ok ? " ok" : "");
+      badge.textContent = st.label;
+      meta.appendChild(badge);
+
+      if (typeof st.best === "number") {
+        var scoreBadge = document.createElement("span");
+        scoreBadge.className = "badge";
+        scoreBadge.textContent = "أفضل نتيجة: " + st.best + "%";
+        meta.appendChild(scoreBadge);
+      }
+
+      var link = document.createElement("a");
+      link.className = "btn";
+      link.href = "module.html?mod=" + encodeURIComponent(m.id);
+      link.textContent = "فتح الوحدة";
+
+      card.appendChild(title);
+      card.appendChild(desc);
+      card.appendChild(meta);
+      card.appendChild(link);
+      modsGrid.appendChild(card);
+    });
+  }
+
+  if (courseSearch) {
+    courseSearch.addEventListener("input", function(){
+      renderCourses(courseSearch.value);
+    });
+  }
+  renderCourses("");
+
+  // تبويب الإنجازات
+  function renderAchievements(){
+    if (!statsGrid || !achievementsList) return;
+    var totalMods = mods.length;
+    var readCount = Object.keys(readMap || {}).length;
+    var passedCount = mods.filter(function(m){
+      return testsMap && testsMap[m.id] && testsMap[m.id].passed;
+    }).length;
+    var pct = totalMods > 0 ? Math.round((passedCount / totalMods) * 100) : 0;
+
+    statsGrid.innerHTML = "";
+    var cardsData = [
+      { label: "نسبة الإنجاز", val: pct + "%" },
+      { label: "الاختبارات الناجحة", val: passedCount + " / " + totalMods },
+      { label: "الوحدات المقروءة", val: String(readCount) }
+    ];
+
+    cardsData.forEach(function(item){
+      var box = document.createElement("div");
+      box.className = "card";
+      var lbl = document.createElement("div");
+      lbl.className = "sub";
+      lbl.textContent = item.label;
+      var num = document.createElement("div");
+      num.className = "stat-num";
+      num.textContent = item.val;
+      box.appendChild(lbl);
+      box.appendChild(num);
+      statsGrid.appendChild(box);
+    });
+
+    achievementsList.innerHTML = "";
+    mods.forEach(function(m){
+      var st = getModStatus(m.id);
+      var itemCard = document.createElement("div");
+      itemCard.className = "card";
+      var h = document.createElement("h4");
+      h.textContent = m.title || m.id;
+      var p = document.createElement("p");
+      p.className = "sub";
+      p.textContent = "الحالة: " + st.label + (typeof st.best === "number" ? " · أفضل درجة: " + st.best + "%" : "");
+      itemCard.appendChild(h);
+      itemCard.appendChild(p);
+      achievementsList.appendChild(itemCard);
+    });
+  }
+  renderAchievements();
+
+  // تبويب وضع المقابلة
+  function renderInterview(){
+    if (!interviewModSelect || !startInterviewBtn || !interviewCards) return;
+    interviewModSelect.innerHTML = "";
+    interviewCards.innerHTML = "";
+
+    mods.forEach(function(m){
+      var opt = document.createElement("option");
+      opt.value = m.id;
+      opt.textContent = m.title || m.id;
+      interviewModSelect.appendChild(opt);
+
       var card = document.createElement("div");
       card.className = "card";
       var title = document.createElement("h3");
       title.textContent = m.title || m.id;
       var desc = document.createElement("p");
       desc.className = "sub";
-      desc.textContent = m.desc || "";
-      var link = document.createElement("a");
-      link.className = "btn";
-      link.href = "module.html?mod=" + encodeURIComponent(m.id);
-      link.textContent = "فتح الوحدة";
+      desc.textContent = m.desc || "مراجعة سريعة للأسئلة والمفاهيم الأساسية في هذا القسم.";
+      var btn = document.createElement("a");
+      btn.className = "btn";
+      btn.href = "module.html?mod=" + encodeURIComponent(m.id) + "&mode=interview";
+      btn.textContent = "دخول وضع المقابلة";
       card.appendChild(title);
       card.appendChild(desc);
-      card.appendChild(link);
-      modsGrid.appendChild(card);
+      card.appendChild(btn);
+      interviewCards.appendChild(card);
     });
-  }
 
+    function syncInterviewHref(){
+      var chosen = interviewModSelect.value;
+      startInterviewBtn.href = chosen
+        ? "module.html?mod=" + encodeURIComponent(chosen) + "&mode=interview"
+        : "#";
+    }
+    interviewModSelect.addEventListener("change", syncInterviewHref);
+    syncInterviewHref();
+  }
+  renderInterview();
+
+  // شريط تنبيه الطلبات المعلقة للمدير
   function showBanner(count){
     if (!count || count < 1) return;
     if (document.getElementById("pending-req-banner")) return;
