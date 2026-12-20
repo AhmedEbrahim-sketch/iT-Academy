@@ -284,6 +284,7 @@
         <div id="interactiveQuestionArea" style="margin-top:10px">
           <div class="mod-meta" id="interactiveMeta"></div>
           <h4 id="interactiveQText" style="margin:8px 0">اختر وحدة لبدء التدريب التفاعلي.</h4>
+          <div id="interactiveAudioRow" class="row hide" style="margin-bottom:8px"></div>
           <div id="interactiveChoices" class="row" style="flex-direction:column;align-items:stretch;gap:8px;margin:10px 0"></div>
           <div class="interview-notes hide" id="interactiveHintBox"></div>
           <div class="interview-notes hide" id="interactiveExplainBox"></div>
@@ -820,6 +821,7 @@
   // الوضع التفاعلي خطوة بخطوة
   (function(){
     var qTextEl = document.getElementById("interactiveQText");
+    var audioRowEl = document.getElementById("interactiveAudioRow");
     var choicesEl = document.getElementById("interactiveChoices");
     var metaEl = document.getElementById("interactiveMeta");
     var progressEl = document.getElementById("interactiveProgressText");
@@ -856,6 +858,10 @@
       explainBox.innerHTML = "";
       choicesEl.innerHTML = "";
       metaEl.innerHTML = "";
+      if (audioRowEl) {
+        audioRowEl.innerHTML = "";
+        audioRowEl.classList.add("hide");
+      }
 
       if (!sessionQs.length) {
         progressEl.textContent = "لا توجد أسئلة متاحة";
@@ -870,6 +876,7 @@
       var correctAns = (item[4] && item[4][0]) || "";
       var opts = (typeof B.shuffle === "function") ? B.shuffle(item[4] || []) : (item[4] || []).slice();
       var explanation = item[5] || "";
+      var beepPattern = item[6];
 
       progressEl.textContent = "سؤال " + (idx + 1) + " من " + sessionQs.length;
 
@@ -881,6 +888,16 @@
       });
 
       qTextEl.textContent = qPrompt;
+
+      if (audioRowEl && Array.isArray(beepPattern) && beepPattern.length && typeof B.playBeepPattern === "function") {
+        audioRowEl.classList.remove("hide");
+        var pBtn = document.createElement("button");
+        pBtn.type = "button";
+        pBtn.className = "btn alt";
+        pBtn.textContent = "🔊 تشغيل صوت POST / Beep";
+        pBtn.addEventListener("click", function(){ B.playBeepPattern(beepPattern); });
+        audioRowEl.appendChild(pBtn);
+      }
 
       opts.forEach(function(optStr){
         var btn = document.createElement("button");

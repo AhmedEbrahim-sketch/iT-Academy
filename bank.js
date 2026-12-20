@@ -1,5 +1,5 @@
 // ===== بنك المحتوى المشترك: وضع التعلم + وضع المقابلة =====
-// كل سؤال: [الوحدة، النوع (th نظري / pr عملي)، الصعوبة (1 أساسي / 2 تطبيقي / 3 تشخيصي متقدم)، السؤال، [الإجابة الصحيحة أولاً، خطأ، خطأ]، الشرح]
+// كل سؤال: [الوحدة، النوع (th نظري / pr عملي)، الصعوبة (1 أساسي / 2 تطبيقي / 3 تشخيصي متقدم)، السؤال، [الإجابة الصحيحة أولاً، خطأ، خطأ]، الشرح، (اختياري) نمط Beep]
 // الإجابة الصحيحة تتكتب أولاً، والترتيب بيتخلط تلقائياً وقت العرض.
 (function(){
 var MODS=[
@@ -75,6 +75,9 @@ var Q=[
 ["m2","pr",2,"الجهاز بيرجع الوقت والتاريخ لغلط كل مرة بعد الفصل، وإعدادات BIOS بتضيع. السبب الأرجح:",["بطارية CMOS ضعيفة","كارت الشاشة","الكيبورد"],"البطارية بتحفظ إعدادات BIOS والوقت."],
 ["m2","pr",3,"بعد تعديل إعدادات BIOS الجهاز مبقاش يقلع. الحل المناسب:",["Clear CMOS بعد فصل الكهرباء (زر أو جمبر أو إخراج البطارية)","فورمات الهارد","تغيير المعالج"],"بيرجّع الإعدادات الافتراضية."],
 ["m2","pr",2,"جهاز جديد: المراوح بتلف ومفيش بيب ولا صورة. أول فحص منطقي:",["تثبيت الرامات وكابل باور المعالج وفحص مؤشرات التشخيص إن وجدت","استبدال المازربورد","تحميل تعريفات جديدة"],"أبدأ بالأسهل: التوصيلات والتثبيت."],
+["m2","pr",2,"استمع لنمط الصوت عند التشغيل: (طويلة ثم قصيرتان). ما دلالته الشائعة؟",["مشكلة غالباً في كارت الشاشة/الفيديو حسب دليل اللوحة","نجاح POST بدون أي أخطاء","تلف في منفذ USB الأمامي"],"الأنماط تختلف حسب الشركة والموديل، لكن طويلة مع قصيرتين ترتبط غالباً بمسار العرض/الفيديو.",["long","short","short"]],
+["m2","pr",3,"استمع لنمط الصوت عند التشغيل: (تكرار مستمر لبيبات قصيرة). ما أول خطوة عزل منطقية؟",["فصل الكهرباء وتجربة كل رامة لوحدها وفي كل شق","تحديث BIOS مباشرة قبل الفحص","تغيير كابل HDMI فقط"],"التكرار المستمر يرتبط غالباً بالذاكرة أو التغذية، فالعزل بالتبديل هو الأفضل.",["short","short","short","short"]],
+["m2","pr",1,"استمع لصوت التشغيل: (بيبة قصيرة واحدة). ماذا يعني غالباً؟",["إتمام الفحص الذاتي POST بنجاح في كثير من اللوحات","فشل كامل في المعالج وعدم إقلاع","تعطل بطارية CMOS نهائياً"],"بيبة قصيرة واحدة غالباً تشير لنجاح الفحص الأولي (مع الرجوع لدليل اللوحة للتأكيد).",["short"]],
 // ---------- m3 ----------
 ["m3","th",2,"أي مجموعة متوافقة؟",["معالج AM5 + مازربورد AM5 + رامات DDR5","معالج AM4 + مازربورد AM5 + رامات DDR5","معالج AM5 + مازربورد AM5 + رامات DDR4"],"السوكت ونوع الرامات لازم يتطابقوا."],
 ["m3","th",3,"استهلاك جهاز تقديري 380W. أنسب باور:",["650W من ماركة موثوقة (هامش أمان)","450W لأنه أكبر من 380","1200W دائماً هو الأفضل"],"هامش 30% إلى 40% مع الجودة أفضل من الاقتراب من الحد."],
@@ -161,6 +164,32 @@ function pickQuestions(mid, count, level){
 function mod(id){return MODS.filter(function(m){return m.id===id})[0]}
 var LS={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}},del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
 function jp(s,d){try{var v=JSON.parse(s);return v==null?d:v}catch(e){return d}}
+
+var audioCtx = null;
+function playBeepPattern(pattern){
+  if (!Array.isArray(pattern) || !pattern.length) return;
+  var Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  if (!audioCtx) audioCtx = new Ctx();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+
+  var t = audioCtx.currentTime + 0.04;
+  pattern.forEach(function(kind){
+    var dur = kind === "long" ? 0.55 : 0.16;
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = "square";
+    osc.frequency.setValueAtTime(920, t);
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+    t += dur + 0.18;
+  });
+}
 
 function merge(a,b){
   a=a||{};b=b||{};
@@ -508,7 +537,7 @@ var Store={
 };
 
 window.addEventListener("pagehide",function(){if(pushT){clearTimeout(pushT);pushT=null;Store.push()}});
-window.BANK={MODS:MODS,Q:Q,shuffle:shuffle,qs:qs,pickQuestions:pickQuestions,mod:mod,Store:Store,Auth:Auth,merge:merge,SCEN:{},TICKETS:[],
+window.BANK={MODS:MODS,Q:Q,shuffle:shuffle,qs:qs,pickQuestions:pickQuestions,mod:mod,playBeepPattern:playBeepPattern,Store:Store,Auth:Auth,merge:merge,SCEN:{},TICKETS:[],
   VERSION:"9.2-supabase",
   CHANGELOG:[
     {v:"9.2-supabase",items:["ربط الحسابات والملف الشخصي والتقدم سحابياً عبر Supabase","تسجيل الدخول بالبريد الإلكتروني ومزامنة التقدم عبر جميع الأجهزة"]},

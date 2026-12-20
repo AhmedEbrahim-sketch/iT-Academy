@@ -111,11 +111,24 @@
       var promptText = qItem[3] || "";
       var correctText = (qItem[4] && qItem[4][0]) || "";
       var explainText = qItem[5] || "";
+      var beepPattern = qItem[6];
       var opts = (typeof B.shuffle === "function") ? B.shuffle(qItem[4] || []) : (qItem[4] || []).slice();
 
       var card = el("div", "card");
       card.appendChild(el("p", "sub", "سؤال " + (idx + 1) + " من " + questions.length + " · " + qLv + " · " + qType));
       card.appendChild(el("h3", "", promptText));
+
+      if (Array.isArray(beepPattern) && beepPattern.length && typeof B.playBeepPattern === "function") {
+        var audioRow = el("div", "row");
+        audioRow.style.marginTop = "8px";
+        var playBtn = el("button", "btn alt", "🔊 تشغيل صوت POST / Beep");
+        playBtn.type = "button";
+        playBtn.addEventListener("click", function(){
+          B.playBeepPattern(beepPattern);
+        });
+        audioRow.appendChild(playBtn);
+        card.appendChild(audioRow);
+      }
 
       var list = el("div");
       list.style.display = "flex";
