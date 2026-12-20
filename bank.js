@@ -76,7 +76,8 @@ var Q=[
 ["m2","pr",3,"بعد تعديل إعدادات BIOS الجهاز مبقاش يقلع. الحل المناسب:",["Clear CMOS بعد فصل الكهرباء (زر أو جمبر أو إخراج البطارية)","فورمات الهارد","تغيير المعالج"],"بيرجّع الإعدادات الافتراضية."],
 ["m2","pr",2,"جهاز جديد: المراوح بتلف ومفيش بيب ولا صورة. أول فحص منطقي:",["تثبيت الرامات وكابل باور المعالج وفحص مؤشرات التشخيص إن وجدت","استبدال المازربورد","تحميل تعريفات جديدة"],"أبدأ بالأسهل: التوصيلات والتثبيت."],
 ["m2","pr",2,"استمع لنمط الصوت عند التشغيل: (طويلة ثم قصيرتان). ما دلالته الشائعة؟",["مشكلة غالباً في كارت الشاشة/الفيديو حسب دليل اللوحة","نجاح POST بدون أي أخطاء","تلف في منفذ USB الأمامي"],"الأنماط تختلف حسب الشركة والموديل، لكن طويلة مع قصيرتين ترتبط غالباً بمسار العرض/الفيديو.",["long","short","short"]],
-["m2","pr",3,"استمع لنمط الصوت عند التشغيل: (تكرار مستمر لبيبات قصيرة). ما أول خطوة عزل منطقية؟",["فصل الكهرباء وتجربة كل رامة لوحدها وفي كل شق","تحديث BIOS مباشرة قبل الفحص","تغيير كابل HDMI فقط"],"التكرار المستمر يرتبط غالباً بالذاكرة أو التغذية، فالعزل بالتبديل هو الأفضل.",["short","short","short","short"]],
+["m2","pr",3,"استمع لنمط الصوت عند التشغيل: (بيبات طويلة متواصلة). ما أول خطوة عزل منطقية؟",["فصل الكهرباء وتجربة كل رامة لوحدها وفي كل شق","تحديث BIOS مباشرة قبل الفحص","تغيير كابل HDMI فقط"],"البيبات الطويلة المتواصلة تشير غالباً للرامات، فالعزل بالتبديل هو الأفضل.",["long",50,"long",50,"long",50,"long",50,"long",50,"long"]],
+["m2","pr",3,"استمع لنمط الصوت عند التشغيل: (بيبات قصيرة متكررة). ما أول خطوة فحص منطقية؟",["مراجعة كابلات الباور (24-pin وEPS) وتجربة باور آخر إن أمكن","تغيير كابل الشاشة فقط","مسح ذاكرة DNS"],"البيبات القصيرة المتكررة تشير غالباً لمصدر الطاقة أو توصيلاته.",["short",250,"short",250,"short",250,"short",250,"short",250,"short"]],
 ["m2","pr",1,"استمع لصوت التشغيل: (بيبة قصيرة واحدة). ماذا يعني غالباً؟",["إتمام الفحص الذاتي POST بنجاح في كثير من اللوحات","فشل كامل في المعالج وعدم إقلاع","تعطل بطارية CMOS نهائياً"],"بيبة قصيرة واحدة غالباً تشير لنجاح الفحص الأولي (مع الرجوع لدليل اللوحة للتأكيد).",["short"]],
 // ---------- m3 ----------
 ["m3","th",2,"أي مجموعة متوافقة؟",["معالج AM5 + مازربورد AM5 + رامات DDR5","معالج AM4 + مازربورد AM5 + رامات DDR5","معالج AM5 + مازربورد AM5 + رامات DDR4"],"السوكت ونوع الرامات لازم يتطابقوا."],
@@ -173,21 +174,43 @@ function playBeepPattern(pattern){
   if (!audioCtx) audioCtx = new Ctx();
   if (audioCtx.state === "suspended") audioCtx.resume();
 
-  var t = audioCtx.currentTime + 0.04;
-  pattern.forEach(function(kind){
-    var dur = kind === "long" ? 0.55 : 0.16;
-    var osc = audioCtx.createOscillator();
-    var gain = audioCtx.createGain();
-    osc.type = "square";
-    osc.frequency.setValueAtTime(920, t);
-    gain.gain.setValueAtTime(0.001, t);
-    gain.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(t);
-    osc.stop(t + dur + 0.02);
-    t += dur + 0.18;
+  var S_MS = 150, L_MS = 500, GAP_MS = 120;
+  var t = audioCtx.currentTime + 0.05;
+
+  pattern.forEach(function(item){
+    var durMs = 0;
+    var isBeep = false;
+
+    if (item === "short" || item === S_MS) {
+      durMs = S_MS;
+      isBeep = true;
+    } else if (item === "long" || item === L_MS) {
+      durMs = L_MS;
+      isBeep = true;
+    } else if (typeof item === "number" && item > 0) {
+      t += item / 1000;
+      return;
+    } else if (item === "pause") {
+      t += 0.35;
+      return;
+    }
+
+    if (isBeep) {
+      var dur = durMs / 1000;
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(1000, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.25, t + 0.01);
+      gain.gain.setValueAtTime(0.25, t + Math.max(0.02, dur - 0.02));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.01);
+      t += dur + (GAP_MS / 1000);
+    }
   });
 }
 
