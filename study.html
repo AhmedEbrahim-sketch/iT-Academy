@@ -38,6 +38,28 @@
     root.appendChild(metaCard);
   }
 
+  if ((mod.traps && mod.traps.length) || (mod.cheatsheet && mod.cheatsheet.length)) {
+    var exCard = el("div", "card");
+    exCard.appendChild(el("h2", "", "فخاخ المقابلات وأوامر سريعة"));
+    if (mod.traps && mod.traps.length) {
+      exCard.appendChild(el("p", "sub", "تجنب هذه الأخطاء الشائعة:"));
+      var ulT = document.createElement("ul");
+      mod.traps.forEach(function(t){ ulT.appendChild(el("li", "", t)); });
+      exCard.appendChild(ulT);
+    }
+    if (mod.cheatsheet && mod.cheatsheet.length) {
+      var rowC = el("div", "row");
+      rowC.style.gap = "8px";
+      mod.cheatsheet.forEach(function(c){
+        var b = el("span", "badge", c);
+        b.style.cssText = "font-size:0.85rem;padding:4px 10px;border-radius:999px;background:rgba(15,90,74,0.12)";
+        rowC.appendChild(b);
+      });
+      exCard.appendChild(rowC);
+    }
+    root.appendChild(exCard);
+  }
+
   (mod.study || []).forEach(function(sec){
     var c = el("div", "card");
     c.appendChild(el("h2", "", sec.h));
@@ -56,19 +78,32 @@
     var pCard = el("div", "card");
     pCard.appendChild(el("h2", "", mod.project.title));
     pCard.appendChild(el("p", "sub", mod.project.brief));
+    if (mod.project.criteria) {
+      pCard.appendChild(el("p", "sub", "معيار القبول: " + mod.project.criteria));
+    }
+
+    var stepMeter = el("p", "sub", "");
+    pCard.appendChild(stepMeter);
 
     var checks = [];
+    function refreshMeter(){
+      var doneCount = checks.filter(function(x){ return x.checked; }).length;
+      stepMeter.textContent = "خطوات التحقق المكتملة: " + doneCount + " / " + checks.length;
+    }
+
     (mod.project.steps || []).forEach(function(stepText, i){
       var lbl = document.createElement("label");
       lbl.style.cssText = "display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer";
       var cb = document.createElement("input");
       cb.type = "checkbox";
       cb.checked = !!(savedProj.steps && savedProj.steps[i]);
+      cb.addEventListener("change", refreshMeter);
       checks.push(cb);
       lbl.appendChild(cb);
       lbl.appendChild(el("span", "", stepText));
       pCard.appendChild(lbl);
     });
+    refreshMeter();
 
     var note = document.createElement("textarea");
     note.rows = 3;
@@ -78,9 +113,14 @@
     pCard.appendChild(note);
 
     var statusTxt = el("p", "sub", savedProj.completed ? "حالة المشروع: مكتمل ومعتمد ✓" : "حالة المشروع: قيد التنفيذ");
+    var btnRow = el("div", "row");
+    btnRow.style.cssText = "gap:8px;margin-top:10px;flex-wrap:wrap";
+
     var saveBtn = el("button", "btn", "اعتماد إتمام المشروع");
     saveBtn.type = "button";
-    saveBtn.style.marginTop = "10px";
+
+    var copyBtn = el("button", "btn alt", "نسخ ملخص المشروع للمقابلة");
+    copyBtn.type = "button";
 
     saveBtn.addEventListener("click", function(){
       var stepStates = checks.map(function(c){ return c.checked; });
@@ -103,7 +143,23 @@
       statusTxt.textContent = "تم اعتماد إتمام المشروع وحفظه سحابياً ✓";
     });
 
-    pCard.appendChild(saveBtn);
+    copyBtn.addEventListener("click", function(){
+      var lines = [mod.project.title, "الهدف: " + mod.project.brief];
+      (mod.project.steps || []).forEach(function(s, i){
+        lines.push((checks[i] && checks[i].checked ? "[✓] " : "[ ] ") + s);
+      });
+      if (note.value.trim()) lines.push("الملاحظات: " + note.value.trim());
+      var txt = lines.join("\n");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function(){ statusTxt.textContent = "تم نسخ ملخص المشروع ✓"; }, function(){ statusTxt.textContent = "تعذر النسخ التلقائي."; });
+      } else {
+        statusTxt.textContent = "انسخ النص يدوياً من الملاحظات.";
+      }
+    });
+
+    btnRow.appendChild(saveBtn);
+    btnRow.appendChild(copyBtn);
+    pCard.appendChild(btnRow);
     pCard.appendChild(statusTxt);
     root.appendChild(pCard);
   }

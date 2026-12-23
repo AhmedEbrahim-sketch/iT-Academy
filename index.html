@@ -142,6 +142,7 @@
     </div>
 
     <div id="tab-courses" class="tab-panel">
+      <div class="stats-grid" id="trackProgressGrid"></div>
       <div class="row" id="trackFilters" style="gap:6px;margin-bottom:10px;flex-wrap:wrap">
         <button class="filter-btn active" type="button" data-track="all">كل المسارات</button>
         <button class="filter-btn" type="button" data-track="hw">الهاردوير</button>
@@ -261,6 +262,7 @@
   var welcomeTitle = document.getElementById("welcomeTitle");
   var welcomeCard = document.getElementById("welcomeCard");
   var modsGrid = document.getElementById("modsGrid");
+  var trackProgressGrid = document.getElementById("trackProgressGrid");
   var courseSearch = document.getElementById("courseSearch");
   var statusFilters = document.getElementById("statusFilters");
   var trackFilters = document.getElementById("trackFilters");
@@ -446,6 +448,19 @@
     if (isModCompleted(m)) return { key: "passed", label: "ناجح", ok: true, best: best };
     if (isModStarted(m)) return { key: "progress", label: "قيد التقدم", ok: false, best: best };
     return { key: "new", label: "جديد", ok: false, best: null };
+  }
+
+  function renderTrackProgress(){
+    if (!trackProgressGrid) return;
+    trackProgressGrid.innerHTML = "";
+    ["hw", "os", "net", "sys"].forEach(function(tr){
+      var list = mods.filter(function(m){ return getModTrack(m) === tr; });
+      var done = list.filter(isModCompleted).length;
+      var pct = list.length ? Math.round((done / list.length) * 100) : 0;
+      var box = document.createElement("div"); box.className = "card";
+      box.innerHTML = '<div class="sub">' + (TRACK_LABELS[tr] || tr) + '</div><div class="stat-num">' + pct + '%</div><div class="sub">' + done + ' / ' + list.length + '</div><div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>';
+      trackProgressGrid.appendChild(box);
+    });
   }
 
   function renderResumeCard(){
@@ -674,6 +689,7 @@
   });
   if (toggleChecklistBtn && interviewChecklist) toggleChecklistBtn.addEventListener("click", function(){ interviewChecklist.classList.toggle("hide"); });
 
+  renderTrackProgress();
   renderResumeCard(); renderWeaknessCard(); renderReadiness();
   renderCourses(); renderAchievements(); renderInterview();
 

@@ -2,6 +2,20 @@
 // كل سؤال: [الوحدة، النوع (th نظري / pr عملي)، الصعوبة (1 أساسي / 2 تطبيقي / 3 تشخيصي متقدم)، السؤال، [الإجابة الصحيحة أولاً، خطأ، خطأ]، الشرح، (اختياري) نمط Beep]
 // الإجابة الصحيحة تتكتب أولاً، والترتيب بيتخلط تلقائياً وقت العرض.
 (function(){
+function buildModExtras(mid){
+  var map = {
+    m1: { traps:["تركيب المعالج بالضغط أو نسيان إزالة الغشاء البلاستيكي عن المبرّد."], cheatsheet:["Dual Channel: غالباً 2 & 4", "Power: 24-pin + EPS 4/8-pin"], criteria:"اذكر نقطة أمان واحدة + ترتيب التثبيت." },
+    m4: { traps:["توصيل كابل الشاشة بالمازربورد مع وجود كارت شاشة منفصل."], cheatsheet:["Spooler: إيقاف → تفريغ → تشغيل", "Audio: أخضر/وردي"], criteria:"حدّد مسار العزل بالتبديل + خطوة الطابعة." },
+    m3: { traps:["إهمال هامش أمان الباور أو نسيان تفعيل XMP/EXPO."], cheatsheet:["PSU Margin: 30%–40%", "Storage: NVMe vs SATA"], criteria:"قارن بين تجميعتين مع مبرر السعة والباور." },
+    m2: { traps:["تحديث BIOS كأول خطوة أو اختبار الرامات بدون فصل الكهرباء."], cheatsheet:["POST: Minimal Config", "CMOS: Clear بعد فصل الكهرباء"], criteria:"اربط 3 أنماط صوتية بخطوة العزل الأولى." },
+    m5: { traps:["تعديل BIOS/الأقسام قبل حفظ مفتاح BitLocker Recovery."], cheatsheet:["Boot Menu: F12 / Esc / F8", "UEFI ↔ GPT"], criteria:"اكتب فحص ما قبل التثبيت + خطوات ما بعده." },
+    m6: { traps:["تعطيل UAC أو منح Full Control عشوائياً على المجلدات."], cheatsheet:["Ctrl+Shift+Esc", "sfc /scannow"], criteria:"فرّق بين بطء Startup والقرص 100% + الأذونات." },
+    m7: { traps:["اعتبار فشل ping لاسم موقع عطلاً في الكابل أو الراوتر."], cheatsheet:["ipconfig /all", "ping Gateway → 8.8.8.8 → DNS"], criteria:"حدّد نقطة العطل في كل مرحلة من شجرة الفحص." },
+    m8: { traps:["إعادة تعيين كلمة سر أو مسح بيانات دون تحقق من الهوية."], cheatsheet:["Incident vs Service Request", "Asset Tag + SLA"], criteria:"وثّق الأعراض + الأولوية + العزل + تحديث الأصل." }
+  };
+  return map[mid] || { traps:[], cheatsheet:[], criteria:"" };
+}
+
 var MODS=[
 {id:"m1",track:"hw",title:"تركيب المازربورد والمكونات",lesson:"motherboard.html",
  prereq:"لا توجد متطلبات سابقة — مدخل عملي آمن.",
@@ -162,6 +176,13 @@ var MODS=[
   {h:"إدارة الأصول والتواصل",l:["ربط كل جهاز برقم تسلسلي وAsset Tag ومواصفات ومستخدم حالي وحالة الضمان.","تواصل هادئ وواضح مع المستخدم وتجنب المصطلحات المبهمة دون شرح.","أخذ موافقة صريحة قبل أي فورمات أو حذف بيانات أو إعادة تشغيل قسرية."]}
  ]}
 ];
+
+MODS.forEach(function(m){
+  var ex = buildModExtras(m.id);
+  m.traps = ex.traps;
+  m.cheatsheet = ex.cheatsheet;
+  if (m.project && ex.criteria) m.project.criteria = ex.criteria;
+});
 
 var Q=[
 // ---------- m1 ----------
@@ -461,6 +482,25 @@ var Auth={
     if(stLocal!=="approved")return Promise.reject(statusBlockMessage(stLocal));
     return Auth.hash(pw||"",Auth.unb64(u.salt)).then(function(h){if(h!==u.hash)return false;LS.set("acad_session",email);return true});
   },
+  setPassword:function(username,pw){
+    if((pw||"").length<6)return Promise.reject("كلمة السر لازم تكون 6 أحرف على الأقل.");
+    if(hasSupabase())return Promise.reject("تغيير كلمة سر مستخدم آخر من لوحة الإدارة يتطلب إعداد صلاحية إدارية على Supabase.");
+    var us=Auth.users();if(!us[username])return Promise.reject("الحساب غير موجود.");
+    var salt=crypto.getRandomValues(new Uint8Array(16));
+    return Auth.hash(pw,salt).then(function(h){us[username].salt=Auth.b64(salt);us[username].hash=h;Auth.saveUsers(us)});
+  },
+  changePassword:function(oldp,newp){
+    if((newp||"").length<6)return Promise.reject("كلمة السر لازم تكون 6 أحرف على الأقل.");
+    if(hasSupabase()){
+      return client().auth.updateUser({password:newp}).then(function(res){
+        if(res.error)throw new Error(res.error.message||"تعذر تغيير كلمة السر.");
+      });
+    }
+    var me=Auth.current();var us=Auth.users(),u=us[me];
+    return Auth.hash(oldp||"",Auth.unb64(u.salt)).then(function(h){
+      if(h!==u.hash)return Promise.reject("كلمة السر الحالية غير صحيحة.");
+      var salt=crypto.getRandomValues(new Uint8Array(16));return Auth.hash(newp,salt).then(function(h2){u.salt=Auth.b64(salt);u.hash=h2;Auth.saveUsers(us)})});
+  },
   dataOf:function(username){var m=jp(LS.get("acad:u:"+username),{});m.read=m.read||{};m.tests=m.tests||{};m.done=m.done||{};m.projects=m.projects||{};m.interviews=m.interviews||[];return m},
   admin:{
     list:function(){
@@ -539,5 +579,5 @@ var Store={
 };
 
 window.addEventListener("pagehide",function(){if(pushT){clearTimeout(pushT);pushT=null;Store.push()}});
-window.BANK={MODS:MODS,Q:Q,shuffle:shuffle,qs:qs,pickQuestions:pickQuestions,mod:mod,playBeepPattern:playBeepPattern,Store:Store,Auth:Auth,merge:merge,SCEN:{},TICKETS:[],VERSION:"9.4-tracks-projects"};
+window.BANK={MODS:MODS,Q:Q,shuffle:shuffle,qs:qs,pickQuestions:pickQuestions,mod:mod,playBeepPattern:playBeepPattern,Store:Store,Auth:Auth,merge:merge,SCEN:{},TICKETS:[],VERSION:"9.5-extras-full"};
 })();
