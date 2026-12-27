@@ -700,6 +700,44 @@ var Store={
   }
 };
 
+var Flow = {
+  lessonUrl: function(mid){
+    var m = mod(mid);
+    if (!m || !m.lesson) return "test.html#" + mid;
+    return m.lesson;
+  },
+  testUrl: function(mid){
+    return "test.html#" + mid;
+  },
+  nextModuleId: function(mid){
+    var idx = MODS.findIndex(function(m){ return m.id === mid; });
+    return (idx >= 0 && idx + 1 < MODS.length) ? MODS[idx + 1].id : null;
+  },
+  markReadAndGoLab: function(mid, opts){
+    opts = opts || {};
+    Store.update(function(s){ s.read[mid] = true; });
+    var target = Flow.lessonUrl(mid);
+    if (opts.navigate !== false) location.href = target;
+    return target;
+  },
+  completeLabAndGoTest: function(mid, opts){
+    opts = opts || {};
+    Store.update(function(s){ s.done[mid] = true; });
+    var target = Flow.testUrl(mid);
+    if (opts.delayMs) {
+      return setTimeout(function(){ location.href = target; }, opts.delayMs);
+    } else if (opts.navigate !== false) {
+      location.href = target;
+    }
+    return target;
+  },
+  nextAfterTest: function(mid, passed){
+    if (!passed) return Flow.testUrl(mid);
+    var nextId = Flow.nextModuleId(mid);
+    return nextId ? ("study.html#" + nextId) : "index.html";
+  }
+};
+
 window.addEventListener("pagehide",function(){if(pushT){clearTimeout(pushT);pushT=null;Store.push()}});
-window.BANK={MODS:MODS,Q:Q,RANSOMWARE_CHECKLIST:RANSOMWARE_CHECKLIST,shuffle:shuffle,qs:qs,isTrueFalse:isTrueFalse,pickQuestions:pickQuestions,mod:mod,playBeepPattern:playBeepPattern,Store:Store,Auth:Auth,merge:merge,SCEN:{},TICKETS:[],VERSION:"10.0-tf-partitions-ready"};
+window.BANK={MODS:MODS,Q:Q,RANSOMWARE_CHECKLIST:RANSOMWARE_CHECKLIST,shuffle:shuffle,qs:qs,isTrueFalse:isTrueFalse,pickQuestions:pickQuestions,mod:mod,playBeepPattern:playBeepPattern,Store:Store,Auth:Auth,merge:merge,flow:Flow,SCEN:{},TICKETS:[],VERSION:"10.1-flow-auto"};
 })();

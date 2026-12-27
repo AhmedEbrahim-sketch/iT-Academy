@@ -20,7 +20,7 @@
   @media(max-width:650px){.grid{grid-template-columns:1fr}}
   label{display:block;font-size:13px;color:var(--mut);margin-bottom:5px}
   select,input{width:100%;padding:9px;border-radius:6px;border:1px solid var(--line);background:#0f172a;color:var(--txt);font-size:14px}
-  .btn{margin-top:14px;padding:10px 20px;border:none;border-radius:8px;background:var(--ok);color:#052e16;font-weight:bold;cursor:pointer;font-size:14px}
+  .btn{margin-top:14px;padding:10px 20px;border:none;border-radius:8px;background:var(--ok);color:#052e16;font-weight:bold;cursor:pointer;font-size:14px;text-decoration:none;display:inline-block}
   .btn.sec{background:var(--line);color:var(--txt)}
   .btn:disabled{opacity:.5;cursor:not-allowed}
   .bar-wrap{margin-top:16px;background:#0f172a;border:1px solid var(--line);border-radius:8px;height:24px;overflow:hidden;position:relative}
@@ -37,6 +37,7 @@
   .b-warn{background:#78350f;color:#fde68a}
   .note{margin-top:12px;padding:10px;border-radius:8px;font-size:13px;background:#0f172a;border-right:4px solid var(--acc)}
 </style>
+<script src="bank.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -47,6 +48,7 @@
     <button class="tab active" onclick="openTab('usb',this)">1. محاكي حرق الفلاشة (Rufus)</button>
     <button class="tab" onclick="openTab('vm',this)">2. محاكي تثبيت Windows على VM</button>
     <a class="tab" href="study.html#m5" style="text-decoration:none">← العودة لدرس التثبيت</a>
+    <a class="tab" href="test.html#m5" style="text-decoration:none">الانتقال للاختبار →</a>
   </div>
 
   <!-- ===== القسم 1: محاكي حرق الفلاشة ===== -->
@@ -224,12 +226,12 @@ function startBurn(){
     if(i >= steps.length){
       clearInterval(t);
       btn.disabled = false;
-      note.innerHTML = '<span class="badge b-ok">نجاح</span> الفلاشة جاهزة الآن للإقلاع! تذكّر الضغط على مفتاح Boot Menu (F12 / Esc / F8) عند تشغيل الجهاز.';
+      note.innerHTML = '<span class="badge b-ok">نجاح</span> الفلاشة جاهزة الآن للإقلاع! انتقل الآن إلى تبويب <b>2. محاكي تثبيت Windows على VM</b> لإكمال التجربة.';
     }
   }, 650);
 }
 
-var vmStep = 0;
+var redirectTimer = null;
 function renderVM(title, body, actions){
   document.getElementById('vmTitle').textContent = title;
   document.getElementById('vmBody').innerHTML = body;
@@ -245,11 +247,12 @@ function renderVM(title, body, actions){
 }
 
 function resetVM(){
-  vmStep = 0;
+  if(redirectTimer){ clearTimeout(redirectTimer); redirectTimer = null; }
   renderVM('الماكينة الافتراضية متوقفة (Powered Off)', 'اضبط إعدادات الـ VM بالأعلى ثم اضغط Power On لبدء محاكاة الإقلاع والتثبيت.', []);
 }
 
 function startVM(){
+  if(redirectTimer){ clearTimeout(redirectTimer); redirectTimer = null; }
   var ram = parseInt(document.getElementById('vmRam').value,10);
   var disk = parseInt(document.getElementById('vmDisk').value,10);
   var sec = document.getElementById('vmSec').value;
@@ -300,9 +303,21 @@ function vmCopy(){
 function vmDone(){
   renderVM(
     'Windows 11 — تم التثبيت بنجاح ✅',
-    'ممتاز! الآن الخطوات الإلزامية بعد التثبيت: <b>1)</b> تثبيت تعريفات الشبكة/إضافات المحاكي (Guest Additions / VMware Tools)، <b>2)</b> تشغيل Windows Update، <b>3)</b> أخذ لقطة احتياطية (Snapshot) قبل أي تجارب.',
-    [{label:'إعادة التجربة', sec:true, fn: resetVM}]
+    'ممتاز! تم تسجيل اجتيازك للمعمل التفاعلي. سيتم نقلك تلقائياً إلى <b>اختبار الوحدة (m5)</b> خلال 3 ثوانٍ...',
+    [
+      {label:'الانتقال للاختبار الآن →', fn: function(){
+        if(redirectTimer){ clearTimeout(redirectTimer); }
+        location.href = 'test.html#m5';
+      }},
+      {label:'إعادة التجربة', sec:true, fn: resetVM}
+    ]
   );
+
+  if (window.BANK && window.BANK.flow) {
+    redirectTimer = window.BANK.flow.completeLabAndGoTest("m5", { delayMs: 3000 });
+  } else {
+    redirectTimer = setTimeout(function(){ location.href = 'test.html#m5'; }, 3000);
+  }
 }
 </script>
 </body>

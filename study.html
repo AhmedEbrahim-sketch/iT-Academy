@@ -1,178 +1,151 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f5a4a">
-<title>شرح الوحدة والمشروع التطبيقي</title>
-<link rel="stylesheet" href="app.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>قراءة الدرس — المنصة التقنية</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#f1f5f9;--mut:#94a3b8;--acc:#38bdf8;--ok:#22c55e;--warn:#f59e0b}
+  *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--txt);padding:20px;line-height:1.7}
+  .wrap{max-width:940px;margin:auto}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  .nav{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);text-decoration:none;cursor:pointer;font-weight:bold;font-size:14px}
+  .btn.pri{background:var(--acc);color:#0f172a;border-color:var(--acc)}
+  .btn.ok{background:var(--ok);color:#052e16;border-color:var(--ok)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+  h1{margin:0 0 6px;font-size:24px;color:var(--acc)}
+  .mut{color:var(--mut);font-size:14px}
+  .flow-bar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+  .step-pill{padding:6px 12px;border-radius:999px;font-size:12px;background:#0f172a;border:1px solid var(--line);color:var(--mut)}
+  .step-pill.done{border-color:var(--ok);color:#86efac}
+  .step-pill.cur{border-color:var(--acc);color:var(--acc);font-weight:bold}
+  h2{font-size:18px;margin:0 0 10px;color:#e2e8f0}
+  ul{margin:6px 0 0;padding-right:20px}
+  li{margin-bottom:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:720px){.grid2{grid-template-columns:1fr}}
+  .trap{border-right:4px solid var(--warn);background:#0f172a;padding:10px 14px;border-radius:8px;margin-bottom:8px;font-size:14px}
+  .chip{display:inline-block;background:#0f172a;border:1px solid var(--line);padding:5px 10px;border-radius:8px;margin:3px;font-size:13px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+</style>
+<script src="bank.js"></script>
 </head>
 <body>
-<main class="wrap" id="m"></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="bank.js"></script>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="mut" id="modMeta">المسار التعليمي</div>
+      <h1 id="modTitle">جارٍ تحميل الوحدة...</h1>
+    </div>
+    <div class="nav">
+      <a class="btn" href="index.html">الرئيسية</a>
+      <a class="btn" id="labLink" href="windows-lab.html">المعمل التفاعلي</a>
+      <a class="btn" id="testLink" href="test.html#m5">اختبار الوحدة</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="mut" id="modPrereq"></div>
+    <div class="flow-bar" id="flowBar"></div>
+    <div id="modOutcome" style="font-size:14px"></div>
+  </div>
+
+  <div id="studySections"></div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>أفخاخ شائعة يجب تجنبها</h2>
+      <div id="trapsBox"></div>
+    </div>
+    <div class="card">
+      <h2>بطاقة مرجعية سريعة</h2>
+      <div id="cheatBox"></div>
+    </div>
+  </div>
+
+  <div class="card" id="projectCard">
+    <h2 id="projTitle">المشروع العملي</h2>
+    <p class="mut" id="projBrief"></p>
+    <ul id="projSteps"></ul>
+    <div class="actions">
+      <button class="btn ok" id="finishStudyBtn" type="button">إتمام القراءة والانتقال التلقائي للمعمل ←</button>
+      <a class="btn pri" id="directTestBtn" href="test.html#m5">الذهاب لاختبار الوحدة مباشرة</a>
+    </div>
+  </div>
+</div>
+
 <script>
 (function(){
   var B = window.BANK;
-  if (!B || !B.Auth || !B.Auth.require()) return;
+  var mid = (location.hash || "#m5").replace("#", "").trim() || "m5";
+  var m = B.mod(mid) || B.mod("m5");
+  mid = m.id;
 
-  var id = (location.hash || "").replace(/^#/, "").trim() || (B.MODS[0] && B.MODS[0].id);
-  var mod = B.mod(id);
-  var root = document.getElementById("m");
+  var state = B.Store.get();
+  var isRead = !!(state.read && state.read[mid]);
+  var isLabDone = !!(state.done && state.done[mid]);
+  var testRec = (state.tests && state.tests[mid]) || {};
+  var isPassed = !!testRec.passed;
 
-  function el(t, c, x){
-    var e = document.createElement(t);
-    if (c) e.className = c;
-    if (x != null) e.textContent = x;
-    return e;
+  document.title = m.title + " — قراءة الدرس";
+  document.getElementById("modMeta").textContent = "الوحدة " + mid.toUpperCase() + " • المسار: " + m.track.toUpperCase();
+  document.getElementById("modTitle").textContent = m.title;
+  document.getElementById("modPrereq").textContent = "المتطلب السابق: " + (m.prereq || "لا يوجد");
+  document.getElementById("modOutcome").textContent = "المخرج المتوقع: " + (m.outcome || "");
+
+  var labUrl = B.flow ? B.flow.lessonUrl(mid) : (m.lesson || ("test.html#" + mid));
+  var testUrl = B.flow ? B.flow.testUrl(mid) : ("test.html#" + mid);
+  document.getElementById("labLink").href = labUrl;
+  document.getElementById("testLink").href = testUrl;
+  document.getElementById("directTestBtn").href = testUrl;
+
+  document.getElementById("flowBar").innerHTML = [
+    '<span class="step-pill ' + (isRead ? "done" : "cur") + '">1. قراءة الدرس ' + (isRead ? "✓" : "") + '</span>',
+    '<span class="step-pill ' + (isLabDone ? "done" : (isRead ? "cur" : "")) + '">2. المعمل التفاعلي ' + (isLabDone ? "✓" : "") + '</span>',
+    '<span class="step-pill ' + (isPassed ? "done" : (isLabDone ? "cur" : "")) + '">3. اختبار الوحدة ' + (isPassed ? "✓" : "") + '</span>'
+  ].join("");
+
+  var secBox = document.getElementById("studySections");
+  secBox.innerHTML = (m.study || []).map(function(sec){
+    var body = sec.p ? "<p>" + sec.p + "</p>" : "";
+    if (sec.l && sec.l.length) {
+      body += "<ul>" + sec.l.map(function(item){ return "<li>" + item + "</li>"; }).join("") + "</ul>";
+    }
+    return '<div class="card"><h2>' + sec.h + '</h2>' + body + '</div>';
+  }).join("");
+
+  document.getElementById("trapsBox").innerHTML = (m.traps || []).map(function(t){
+    return '<div class="trap">' + t + '</div>';
+  }).join("") || '<div class="mut">لا توجد ملاحظات إضافية.</div>';
+
+  document.getElementById("cheatBox").innerHTML = (m.cheatsheet || []).map(function(c){
+    return '<span class="chip">' + c + '</span>';
+  }).join("") || '<div class="mut">لا توجد اختصارات.</div>';
+
+  if (m.project) {
+    document.getElementById("projTitle").textContent = m.project.title;
+    document.getElementById("projBrief").textContent = m.project.brief;
+    document.getElementById("projSteps").innerHTML = (m.project.steps || []).map(function(s){
+      return "<li>" + s + "</li>";
+    }).join("");
   }
 
-  root.appendChild(Object.assign(el("a", "back", "← العودة للمنصة"), { href: "index.html" }));
-  if (!mod) { root.appendChild(el("div", "card", "الوحدة غير موجودة.")); return; }
+  var finishBtn = document.getElementById("finishStudyBtn");
+  var hasDedicatedLab = m.lesson && m.lesson.indexOf("test.html") === -1;
+  finishBtn.textContent = hasDedicatedLab
+    ? "إتمام القراءة والانتقال التلقائي للمعمل ←"
+    : "إتمام القراءة والانتقال لاختبار الوحدة ←";
 
-  root.appendChild(el("h1", "", mod.title));
-  if (mod.prereq || mod.outcome) {
-    var metaCard = el("div", "card");
-    if (mod.prereq) metaCard.appendChild(el("p", "sub", "قبل البدء: " + mod.prereq));
-    if (mod.outcome) metaCard.appendChild(el("p", "", "بنهاية الوحدة ستبني: " + mod.outcome));
-    root.appendChild(metaCard);
-  }
-
-  if ((mod.traps && mod.traps.length) || (mod.cheatsheet && mod.cheatsheet.length)) {
-    var exCard = el("div", "card");
-    exCard.appendChild(el("h2", "", "فخاخ المقابلات وأوامر سريعة"));
-    if (mod.traps && mod.traps.length) {
-      exCard.appendChild(el("p", "sub", "تجنب هذه الأخطاء الشائعة:"));
-      var ulT = document.createElement("ul");
-      mod.traps.forEach(function(t){ ulT.appendChild(el("li", "", t)); });
-      exCard.appendChild(ulT);
+  finishBtn.addEventListener("click", function(){
+    if (B.flow && typeof B.flow.markReadAndGoLab === "function") {
+      B.flow.markReadAndGoLab(mid);
+    } else {
+      B.Store.update(function(s){ s.read[mid] = true; });
+      location.href = labUrl;
     }
-    if (mod.cheatsheet && mod.cheatsheet.length) {
-      var rowC = el("div", "row");
-      rowC.style.gap = "8px";
-      mod.cheatsheet.forEach(function(c){
-        var b = el("span", "badge", c);
-        b.style.cssText = "font-size:0.85rem;padding:4px 10px;border-radius:999px;background:rgba(15,90,74,0.12)";
-        rowC.appendChild(b);
-      });
-      exCard.appendChild(rowC);
-    }
-    root.appendChild(exCard);
-  }
-
-  (mod.study || []).forEach(function(sec){
-    var c = el("div", "card");
-    c.appendChild(el("h2", "", sec.h));
-    if (sec.p) c.appendChild(el("p", "", sec.p));
-    if (Array.isArray(sec.l)) {
-      var ul = document.createElement("ul");
-      sec.l.forEach(function(item){ ul.appendChild(el("li", "", item)); });
-      c.appendChild(ul);
-    }
-    root.appendChild(c);
   });
-
-  if (mod.project) {
-    var st = B.Store.get();
-    var savedProj = (st.projects && st.projects[mod.id]) || {};
-    var pCard = el("div", "card");
-    pCard.appendChild(el("h2", "", mod.project.title));
-    pCard.appendChild(el("p", "sub", mod.project.brief));
-    if (mod.project.criteria) {
-      pCard.appendChild(el("p", "sub", "معيار القبول: " + mod.project.criteria));
-    }
-
-    var stepMeter = el("p", "sub", "");
-    pCard.appendChild(stepMeter);
-
-    var checks = [];
-    function refreshMeter(){
-      var doneCount = checks.filter(function(x){ return x.checked; }).length;
-      stepMeter.textContent = "خطوات التحقق المكتملة: " + doneCount + " / " + checks.length;
-    }
-
-    (mod.project.steps || []).forEach(function(stepText, i){
-      var lbl = document.createElement("label");
-      lbl.style.cssText = "display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer";
-      var cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.checked = !!(savedProj.steps && savedProj.steps[i]);
-      cb.addEventListener("change", refreshMeter);
-      checks.push(cb);
-      lbl.appendChild(cb);
-      lbl.appendChild(el("span", "", stepText));
-      pCard.appendChild(lbl);
-    });
-    refreshMeter();
-
-    var note = document.createElement("textarea");
-    note.rows = 3;
-    note.value = savedProj.notes || "";
-    note.placeholder = "اكتب ملخص تطبيقك أو ملاحظات العزل هنا...";
-    note.style.cssText = "width:100%;margin-top:8px;padding:10px;border-radius:8px;border:1px solid #94a3b8;font:inherit";
-    pCard.appendChild(note);
-
-    var statusTxt = el("p", "sub", savedProj.completed ? "حالة المشروع: مكتمل ومعتمد ✓" : "حالة المشروع: قيد التنفيذ");
-    var btnRow = el("div", "row");
-    btnRow.style.cssText = "gap:8px;margin-top:10px;flex-wrap:wrap";
-
-    var saveBtn = el("button", "btn", "اعتماد إتمام المشروع");
-    saveBtn.type = "button";
-
-    var copyBtn = el("button", "btn alt", "نسخ ملخص المشروع للمقابلة");
-    copyBtn.type = "button";
-
-    saveBtn.addEventListener("click", function(){
-      var stepStates = checks.map(function(c){ return c.checked; });
-      var allChecked = stepStates.every(Boolean);
-      if (!allChecked && !note.value.trim()) {
-        statusTxt.textContent = "أكمل كل خطوات التحقق أو اكتب ملخصاً واضحاً لتطبيقك أولاً.";
-        return;
-      }
-      B.Store.update(function(m){
-        m.projects = m.projects || {};
-        m.done = m.done || {};
-        m.projects[mod.id] = {
-          completed: true,
-          steps: stepStates,
-          notes: note.value.trim(),
-          updatedAt: new Date().toISOString()
-        };
-        m.done[mod.id] = true;
-      });
-      statusTxt.textContent = "تم اعتماد إتمام المشروع وحفظه سحابياً ✓";
-    });
-
-    copyBtn.addEventListener("click", function(){
-      var lines = [mod.project.title, "الهدف: " + mod.project.brief];
-      (mod.project.steps || []).forEach(function(s, i){
-        lines.push((checks[i] && checks[i].checked ? "[✓] " : "[ ] ") + s);
-      });
-      if (note.value.trim()) lines.push("الملاحظات: " + note.value.trim());
-      var txt = lines.join("\n");
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt).then(function(){ statusTxt.textContent = "تم نسخ ملخص المشروع ✓"; }, function(){ statusTxt.textContent = "تعذر النسخ التلقائي."; });
-      } else {
-        statusTxt.textContent = "انسخ النص يدوياً من الملاحظات.";
-      }
-    });
-
-    btnRow.appendChild(saveBtn);
-    btnRow.appendChild(copyBtn);
-    pCard.appendChild(btnRow);
-    pCard.appendChild(statusTxt);
-    root.appendChild(pCard);
-  }
-
-  var navRow = el("div", "row");
-  var quizHref = (mod.lesson && mod.lesson.indexOf("test.html") === 0) ? mod.lesson : ("test.html#" + encodeURIComponent(mod.id));
-  navRow.appendChild(Object.assign(el("a", "btn", "انتقل لاختبار الوحدة"), { href: quizHref }));
-  if (mod.lesson && mod.lesson.indexOf("test.html") !== 0) {
-    navRow.appendChild(Object.assign(el("a", "btn alt", "التطبيق التفاعلي"), { href: mod.lesson }));
-  }
-  root.appendChild(navRow);
-
-  B.Store.update(function(m){ m.read = m.read || {}; m.read[mod.id] = true; });
 })();
 </script>
 </body>

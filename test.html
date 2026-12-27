@@ -1,250 +1,204 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f5a4a">
-<title>اختبار الوحدة</title>
-<link rel="stylesheet" href="app.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختبار الوحدة — المنصة التقنية</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#f1f5f9;--mut:#94a3b8;--acc:#38bdf8;--ok:#22c55e;--err:#ef4444;--warn:#f59e0b}
+  *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--txt);padding:20px;line-height:1.6}
+  .wrap{max-width:920px;margin:auto}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .btn{padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);text-decoration:none;cursor:pointer;font-weight:bold;font-size:14px}
+  .btn.pri{background:var(--acc);color:#0f172a;border-color:var(--acc)}
+  .btn.ok{background:var(--ok);color:#052e16;border-color:var(--ok)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:14px}
+  h1{margin:0 0 4px;font-size:22px;color:var(--acc)}
+  .mut{color:var(--mut);font-size:14px}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  select{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#0f172a;color:var(--txt)}
+  .q-card{background:#0f172a;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:bold;margin-left:6px;background:#1e293b;color:var(--acc);border:1px solid var(--line)}
+  .badge.tf{color:#fde68a;border-color:#92400e}
+  .opt{display:block;padding:10px 12px;margin-top:8px;border-radius:8px;border:1px solid var(--line);background:#1e293b;cursor:pointer}
+  .opt input{margin-left:8px}
+  .exp{margin-top:10px;padding:10px;border-radius:8px;background:#172554;color:#dbeafe;font-size:13px;display:none}
+  .res{padding:16px;border-radius:10px;margin-top:14px;display:none}
+  .res.pass{background:#14532d;color:#dcfce7;border:1px solid var(--ok)}
+  .res.fail{background:#7f1d1d;color:#fee2e2;border:1px solid var(--err)}
+  .gate{background:#451a03;border:1px solid var(--warn);color:#fef3c7;padding:14px;border-radius:10px;margin-bottom:14px;display:none}
+</style>
+<script src="bank.js"></script>
 </head>
 <body>
-<main id="m"></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="bank.js"></script>
-<script src="content2.js"></script>
-<script src="content3.js"></script>
-<script src="content4.js"></script>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="mut" id="testMeta">اختبار الوحدة</div>
+      <h1 id="testTitle">جارٍ التحميل...</h1>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn" id="backStudy" href="study.html#m5">← الدرس</a>
+      <a class="btn" id="backLab" href="windows-lab.html">المعمل التفاعلي</a>
+    </div>
+  </div>
+
+  <div class="gate" id="gateBox">
+    <strong>تنبيه المسار:</strong> لم يُسجَّل إتمام المعمل التفاعلي لهذه الوحدة بعد. يُفضّل إكماله أولاً لضمان التسلسل، لكن يمكنك المتابعة أو العودة للمعمل.
+  </div>
+
+  <div class="card">
+    <div class="controls">
+      <label class="mut">المستوى:
+        <select id="levelSel">
+          <option value="all">كل المستويات</option>
+          <option value="1">1 — أساسي</option>
+          <option value="2">2 — تطبيقي</option>
+          <option value="3">3 — تشخيصي متقدم</option>
+        </select>
+      </label>
+      <button class="btn" id="regenBtn" type="button">توليد جولة جديدة</button>
+      <button class="btn" id="beepBtn" type="button" style="display:none">تشغيل نمط Beep للسؤال الأول</button>
+    </div>
+  </div>
+
+  <form id="quizForm"></form>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="btn ok" id="submitBtn" type="button">تسليم الاختبار وحساب النتيجة</button>
+  </div>
+
+  <div class="res" id="resBox"></div>
+</div>
+
 <script>
 (function(){
   var B = window.BANK;
-  if (!B || !B.Auth || !B.Auth.require()) return;
+  var mid = (location.hash || "#m5").replace("#", "").trim() || "m5";
+  var m = B.mod(mid) || B.mod("m5");
+  mid = m.id;
 
-  var hashId = (location.hash || "").replace(/^#/, "").trim();
-  var queryId = (new URLSearchParams(location.search).get("mod") || "").trim();
-  var queryLevel = (new URLSearchParams(location.search).get("level") || "").trim();
-  var id = hashId || queryId;
-  var mod = B.mod(id);
-  var root = document.getElementById("m");
+  var state = B.Store.get();
+  var labDone = !!(state.done && state.done[mid]);
+  var hasDedicatedLab = m.lesson && m.lesson.indexOf("test.html") === -1;
 
-  function el(t, c, x){
-    var e = document.createElement(t);
-    if (c) e.className = c;
-    if (x != null) e.textContent = x;
-    return e;
+  document.title = "اختبار " + m.title;
+  document.getElementById("testMeta").textContent = "الوحدة " + mid.toUpperCase() + " • درجة النجاح 70%";
+  document.getElementById("testTitle").textContent = "اختبار: " + m.title;
+  document.getElementById("backStudy").href = "study.html#" + mid;
+  document.getElementById("backLab").href = hasDedicatedLab ? m.lesson : ("study.html#" + mid);
+
+  if (hasDedicatedLab && !labDone) {
+    document.getElementById("gateBox").style.display = "block";
   }
 
-  root.appendChild(Object.assign(el("a", "back", "← العودة للمنصة"), { href: "index.html#courses" }));
+  var currentQuestions = [];
+  var form = document.getElementById("quizForm");
+  var resBox = document.getElementById("resBox");
+  var beepBtn = document.getElementById("beepBtn");
 
-  if (!mod) {
-    root.appendChild(el("div", "card", "الوحدة غير موجودة. ارجع للمنصة واختر وحدة من الكورس."));
-    return;
-  }
+  function renderQuiz(){
+    var level = document.getElementById("levelSel").value;
+    currentQuestions = B.pickQuestions(mid, 6, level);
+    resBox.style.display = "none";
+    resBox.className = "res";
 
-  root.appendChild(el("h1", "", "اختبار: " + mod.title));
-  root.appendChild(el("p", "sub", "اختر مستوى الصعوبة واضغط بدء أو توليد أسئلة جديدة، ثم أجب على الأسئلة وأرسل الاختبار."));
-
-  var levelBar = el("div", "card");
-  levelBar.appendChild(el("h2", "", "مستوى الصعوبة وجلسة الأسئلة"));
-
-  var controlsRow = el("div", "row");
-  controlsRow.style.gap = "8px";
-
-  var levelSelect = document.createElement("select");
-  levelSelect.className = "btn alt";
-  [
-    { v: "all", t: "كل المستويات (متوازن)" },
-    { v: "1", t: "مستوى 1 · أساسي ومباشر" },
-    { v: "2", t: "مستوى 2 · تطبيقي" },
-    { v: "3", t: "مستوى 3 · تشخيصي متقدم" }
-  ].forEach(function(item){
-    var opt = document.createElement("option");
-    opt.value = item.v;
-    opt.textContent = item.t;
-    levelSelect.appendChild(opt);
-  });
-
-  if (["all", "1", "2", "3"].indexOf(queryLevel) !== -1) {
-    levelSelect.value = queryLevel;
-  }
-
-  var regenBtn = el("button", "btn alt", "توليد مجموعة أسئلة جديدة");
-  regenBtn.type = "button";
-
-  controlsRow.appendChild(levelSelect);
-  controlsRow.appendChild(regenBtn);
-  levelBar.appendChild(controlsRow);
-  root.appendChild(levelBar);
-
-  var quizWrap = el("div");
-  root.appendChild(quizWrap);
-
-  var resultBox = el("div", "card hide");
-  root.appendChild(resultBox);
-
-  var levelLabels = {
-    1: "مستوى 1 · أساسي",
-    2: "مستوى 2 · تطبيقي",
-    3: "مستوى 3 · تشخيصي"
-  };
-
-  function buildQuiz(){
-    quizWrap.innerHTML = "";
-    resultBox.classList.add("hide");
-    resultBox.innerHTML = "";
-
-    var lv = levelSelect.value || "all";
-    var questions = (typeof B.pickQuestions === "function")
-      ? B.pickQuestions(mod.id, 6, lv)
-      : ((typeof B.qs === "function" ? B.qs(mod.id) : []).slice(0, 6));
-
-    if (!questions || !questions.length) {
-      quizWrap.appendChild(el("div", "card", "لا توجد أسئلة متاحة لهذه الوحدة حالياً."));
-      return;
+    var beepQ = currentQuestions.find(function(q){ return Array.isArray(q[6]) && q[6].length; });
+    if (beepQ && typeof B.playBeepPattern === "function") {
+      beepBtn.style.display = "inline-block";
+      beepBtn.onclick = function(){ B.playBeepPattern(beepQ[6]); };
+    } else {
+      beepBtn.style.display = "none";
     }
 
-    var form = document.createElement("form");
-    var selections = {};
+    form.innerHTML = currentQuestions.map(function(q, idx){
+      var correctText = q[4][0];
+      var opts = B.shuffle(q[4]);
+      var isTF = B.isTrueFalse ? B.isTrueFalse(q) : (opts.length === 2);
+      var kindLbl = q[1] === "pr" ? "عملي" : "نظري";
 
-    questions.forEach(function(qItem, idx){
-      var qType = qItem[1] === "pr" ? "عملي / تشخيص" : "نظري / مفاهيم";
-      var qLv = levelLabels[qItem[2]] || ("مستوى " + (qItem[2] || 2));
-      var promptText = qItem[3] || "";
-      var correctText = (qItem[4] && qItem[4][0]) || "";
-      var explainText = qItem[5] || "";
-      var beepPattern = qItem[6];
-      var opts = (typeof B.shuffle === "function") ? B.shuffle(qItem[4] || []) : (qItem[4] || []).slice();
+      var optsHtml = opts.map(function(opt, oi){
+        var id = "q_" + idx + "_" + oi;
+        return '<label class="opt" for="' + id + '">' +
+          '<input type="radio" id="' + id + '" name="q_' + idx + '" value="' + opt.replace(/"/g, "&quot;") + '">' +
+          opt +
+        '</label>';
+      }).join("");
 
-      var card = el("div", "card");
-      card.appendChild(el("p", "sub", "سؤال " + (idx + 1) + " من " + questions.length + " · " + qLv + " · " + qType));
-      card.appendChild(el("h3", "", promptText));
-
-      if (Array.isArray(beepPattern) && beepPattern.length && typeof B.playBeepPattern === "function") {
-        var audioRow = el("div", "row");
-        audioRow.style.marginTop = "8px";
-        var playBtn = el("button", "btn alt", "🔊 تشغيل صوت POST / Beep");
-        playBtn.type = "button";
-        playBtn.addEventListener("click", function(){
-          B.playBeepPattern(beepPattern);
-        });
-        audioRow.appendChild(playBtn);
-        card.appendChild(audioRow);
-      }
-
-      var list = el("div");
-      list.style.display = "flex";
-      list.style.flexDirection = "column";
-      list.style.gap = "8px";
-      list.style.marginTop = "10px";
-
-      opts.forEach(function(choiceText, cIdx){
-        var lbl = document.createElement("label");
-        lbl.style.display = "flex";
-        lbl.style.alignItems = "center";
-        lbl.style.gap = "8px";
-        lbl.style.cursor = "pointer";
-
-        var radio = document.createElement("input");
-        radio.type = "radio";
-        radio.name = "q_" + idx;
-        radio.value = choiceText;
-        radio.id = "q_" + idx + "_" + cIdx;
-        radio.addEventListener("change", function(){
-          selections[idx] = choiceText;
-        });
-
-        var span = document.createElement("span");
-        span.textContent = choiceText;
-
-        lbl.appendChild(radio);
-        lbl.appendChild(span);
-        list.appendChild(lbl);
-      });
-
-      card.appendChild(list);
-
-      var fb = el("div", "sub hide");
-      fb.style.marginTop = "10px";
-      fb.dataset.correct = correctText;
-      fb.dataset.explain = explainText;
-      fb.dataset.qIndex = String(idx);
-      card.appendChild(fb);
-
-      form.appendChild(card);
-    });
-
-    var submitRow = el("div", "row");
-    var submitBtn = el("button", "btn", "إرسال الاختبار وعرض النتيجة");
-    submitBtn.type = "submit";
-    var backStudy = Object.assign(el("a", "btn alt", "العودة لشرح الوحدة"), { href: "study.html#" + encodeURIComponent(mod.id) });
-
-    submitRow.appendChild(submitBtn);
-    submitRow.appendChild(backStudy);
-    form.appendChild(submitRow);
-
-    form.addEventListener("submit", function(ev){
-      ev.preventDefault();
-
-      var total = questions.length;
-      var correctCount = 0;
-      var thTotal = 0, thOk = 0;
-      var prTotal = 0, prOk = 0;
-
-      questions.forEach(function(qItem, idx){
-        var isPr = qItem[1] === "pr";
-        if (isPr) prTotal++; else thTotal++;
-
-        var chosen = selections[idx] || "";
-        var right = (qItem[4] && qItem[4][0]) || "";
-        var ok = chosen === right;
-        if (ok) {
-          correctCount++;
-          if (isPr) prOk++; else thOk++;
-        }
-
-        var fb = form.querySelector('[data-q-index="' + idx + '"]');
-        if (fb) {
-          fb.classList.remove("hide");
-          fb.innerHTML =
-            "<strong>" + (ok ? "إجابة صحيحة ✓" : "الإجابة الصحيحة: " + right) + "</strong>" +
-            (qItem[5] ? "<div style='margin-top:4px'>" + qItem[5] + "</div>" : "");
-        }
-      });
-
-      var scorePct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
-      var passed = scorePct >= 60;
-
-      if (B.Store && typeof B.Store.update === "function") {
-        B.Store.update(function(m){
-          m.tests = m.tests || {};
-          m.done = m.done || {};
-          var prev = m.tests[mod.id] || {};
-          var bestScore = Math.max(prev.best || 0, scorePct);
-          var isPassed = Boolean(prev.passed || passed);
-          m.tests[mod.id] = Object.assign({}, prev, {
-            last: scorePct,
-            best: bestScore,
-            passed: isPassed,
-            th: thTotal > 0 ? Math.round((thOk / thTotal) * 100) : (prev.th || 0),
-            pr: prTotal > 0 ? Math.round((prOk / prTotal) * 100) : (prev.pr || 0)
-          });
-          if (isPassed) {
-            m.done[mod.id] = true;
-          }
-        });
-      }
-
-      resultBox.classList.remove("hide");
-      resultBox.innerHTML = "";
-      resultBox.appendChild(el("h2", "", "نتيجتك: " + scorePct + "% (" + correctCount + " من " + total + ")"));
-      resultBox.appendChild(el("p", "sub", passed ? "ناجح في هذه المحاولة! تم حفظ نتيجتك وتحديث تقدمك." : "تحتاج لمراجعة الشرح والمحاولة مرة أخرى للوصول لـ 60% فأعلى."));
-    });
-
-    quizWrap.appendChild(form);
+      return '<div class="q-card" data-correct="' + correctText.replace(/"/g, "&quot;") + '">' +
+        '<div>' +
+          '<span class="badge">' + kindLbl + '</span>' +
+          (isTF ? '<span class="badge tf">صح / غلط</span>' : '') +
+          '<strong>' + (idx + 1) + '. ' + q[3] + '</strong>' +
+        '</div>' +
+        optsHtml +
+        '<div class="exp" id="exp_' + idx + '">' + (q[5] || "") + '</div>' +
+      '</div>';
+    }).join("");
   }
 
-  levelSelect.addEventListener("change", buildQuiz);
-  regenBtn.addEventListener("click", buildQuiz);
-  buildQuiz();
+  document.getElementById("levelSel").addEventListener("change", renderQuiz);
+  document.getElementById("regenBtn").addEventListener("click", renderQuiz);
+
+  document.getElementById("submitBtn").addEventListener("click", function(){
+    if (!currentQuestions.length) return;
+    var correctCount = 0;
+    var thTotal = 0, thOk = 0, prTotal = 0, prOk = 0;
+
+    currentQuestions.forEach(function(q, idx){
+      var correct = q[4][0];
+      var checked = form.querySelector('input[name="q_' + idx + '"]:checked');
+      var picked = checked ? checked.value : "";
+      var ok = picked === correct;
+      if (ok) correctCount++;
+
+      if (q[1] === "pr") { prTotal++; if (ok) prOk++; }
+      else { thTotal++; if (ok) thOk++; }
+
+      var exp = document.getElementById("exp_" + idx);
+      if (exp) {
+        exp.style.display = "block";
+        exp.innerHTML = (ok ? "✓ إجابة صحيحة — " : "✕ الصحيح: <b>" + correct + "</b> — ") + (q[5] || "");
+      }
+    });
+
+    var score = Math.round((correctCount / currentQuestions.length) * 100);
+    var passed = score >= 70;
+
+    B.Store.update(function(s){
+      s.tests = s.tests || {};
+      var prev = s.tests[mid] || {};
+      s.tests[mid] = {
+        best: Math.max(prev.best || 0, score),
+        last: score,
+        passed: !!(prev.passed || passed),
+        th: thTotal ? Math.round((thOk / thTotal) * 100) : 100,
+        pr: prTotal ? Math.round((prOk / prTotal) * 100) : 100
+      };
+      if (passed) {
+        s.done = s.done || {};
+        s.done[mid] = true;
+      }
+    });
+
+    var nextUrl = (B.flow && typeof B.flow.nextAfterTest === "function")
+      ? B.flow.nextAfterTest(mid, passed)
+      : "index.html";
+
+    resBox.style.display = "block";
+    resBox.className = "res " + (passed ? "pass" : "fail");
+    resBox.innerHTML = passed
+      ? ("<div><b>ناجح! نتيجتك: " + score + "%</b> (" + correctCount + "/" + currentQuestions.length + ")</div>" +
+         "<div style='margin-top:6px'>سيتم نقلك تلقائياً إلى الوحدة التالية خلال 2.5 ثانية... <a href='" + nextUrl + "' style='color:#fff;font-weight:bold'>انتقال فوري</a></div>")
+      : ("<div><b>تحتاج إعادة المحاولة — نتيجتك: " + score + "%</b> (المطلوب 70% على الأقل). راجع الشروحات بالأعلى ثم اضغط «توليد جولة جديدة».</div>");
+
+    if (passed) {
+      setTimeout(function(){ location.href = nextUrl; }, 2500);
+    }
+  });
+
+  renderQuiz();
 })();
 </script>
 </body>
