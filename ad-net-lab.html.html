@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>معمل Active Directory وGPO وDNS</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#f1f5f9;--mut:#94a3b8;--acc:#38bdf8;--ok:#22c55e;--err:#ef4444}
+  *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--txt);padding:20px;line-height:1.6}
+  .wrap{max-width:920px;margin:auto}
+  h1{margin:0 0 6px;color:var(--acc);font-size:22px}
+  .mut{color:var(--mut);font-size:14px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:680px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-size:13px;color:var(--mut);margin-bottom:5px}
+  select{width:100%;padding:9px;border-radius:8px;border:1px solid var(--line);background:#0f172a;color:var(--txt)}
+  .btn{margin-top:14px;padding:10px 18px;border:none;border-radius:8px;background:var(--ok);color:#052e16;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block}
+  .btn.sec{background:var(--line);color:var(--txt)}
+  .out{margin-top:14px;padding:14px;border-radius:10px;background:#020617;border:1px solid var(--line);font-family:monospace;font-size:13px;white-space:pre-line;direction:ltr;text-align:left}
+  .ok{color:#86efac}.err{color:#fca5a5}
+  .top-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .top-nav a{padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);text-decoration:none;font-size:13px}
+</style>
+<script src="bank.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-nav">
+    <a href="study.html#m8">← العودة لدرس m8</a>
+    <a href="test.html#m8">اختبار وحدة m8 →</a>
+    <a href="index.html">الرئيسية</a>
+  </div>
+
+  <h1>معمل تشخيص Active Directory وGPO وDNS</h1>
+  <div class="mut">اختبر 4 سيناريوهات دعم فني واقعية، وبعد حلهم جميعاً يُسجَّل إتمام المعمل وتُفتح لك متابعة الاختبار.</div>
+
+  <div class="card">
+    <div class="grid">
+      <div>
+        <label>السيناريو 1: أجهزة الدومين تفشل في تسجيل الدخول (ping 8.8.8.8 يعمل)</label>
+        <select id="s1">
+          <option value="">-- اختر الإجراء الأول --</option>
+          <option value="dns">فحص DNS الداخلي وNetlogon وتطابق الوقت (Kerberos)</option>
+          <option value="audio">تغيير تعريف كارت الصوت على السيرفر</option>
+          <option value="recycle">إفراغ سلة المحذوفات</option>
+        </select>
+      </div>
+      <div>
+        <label>السيناريو 2: سياسة GPO لم تُطبّق بعد نقل مستخدم لـ OU جديدة</label>
+        <select id="s2">
+          <option value="">-- اختر الأمرين الصحيحين --</option>
+          <option value="gp">gpresult /r ثم gpupdate /force ومراجعة Inheritance</option>
+          <option value="format">format c: ثم ipconfig /flushdns</option>
+          <option value="shutdown">إطفاء Domain Controller فوراً</option>
+        </select>
+      </div>
+      <div>
+        <label>السيناريو 3: منح صلاحية مجلد مشارك على File Server</label>
+        <select id="s3">
+          <option value="">-- اختر الممارسة الصحيحة --</option>
+          <option value="sec">إضافة المستخدم لـ Security Group والتحكم عبر NTFS</option>
+          <option value="everyone">منح Everyone صلاحية Full Control</option>
+          <option value="ou">استخدام OU كبديل لمجموعات الأمان</option>
+        </select>
+      </div>
+      <div>
+        <label>السيناريو 4: مكان اختبار سياسة جديدة قبل تعميمها</label>
+        <select id="s4">
+          <option value="">-- اختر البيئة --</option>
+          <option value="test_ou">اختبارها في OU تجريبية أولاً</option>
+          <option value="ddcp">تطبيقها مباشرة على Default Domain Controllers Policy</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn" type="button" onclick="checkLab()">تحقق من الحلول</button>
+    <button class="btn sec" type="button" onclick="resetLab()">إعادة ضبط</button>
+    <a class="btn" id="goTestBtn" href="test.html#m8" style="display:none;background:#38bdf8;color:#0f172a">الانتقال لاختبار m8 ←</a>
+
+    <div class="out" id="outBox">[Lab Ready] Complete all 4 scenarios to pass m8 lab.</div>
+  </div>
+</div>
+
+<script>
+function checkLab(){
+  var ok1 = document.getElementById("s1").value === "dns";
+  var ok2 = document.getElementById("s2").value === "gp";
+  var ok3 = document.getElementById("s3").value === "sec";
+  var ok4 = document.getElementById("s4").value === "test_ou";
+
+  var lines = [
+    (ok1 ? "[OK] " : "[ERR] ") + "DNS / Kerberos: " + (ok1 ? "Verified" : "Check internal DNS & time sync"),
+    (ok2 ? "[OK] " : "[ERR] ") + "GPO Refresh: " + (ok2 ? "gpresult /r + gpupdate /force" : "Use gpresult /r then gpupdate /force"),
+    (ok3 ? "[OK] " : "[ERR] ") + "Permissions: " + (ok3 ? "Security Group + NTFS" : "Avoid Full Control for Everyone"),
+    (ok4 ? "[OK] " : "[ERR] ") + "Change Control: " + (ok4 ? "Test OU approved" : "Test in a pilot OU first")
+  ];
+
+  var out = document.getElementById("outBox");
+  out.innerHTML = lines.join("\n");
+  out.className = "out " + ((ok1 && ok2 && ok3 && ok4) ? "ok" : "err");
+
+  if (ok1 && ok2 && ok3 && ok4) {
+    document.getElementById("goTestBtn").style.display = "inline-block";
+    if (window.BANK && window.BANK.Store && typeof window.BANK.Store.update === "function") {
+      window.BANK.Store.update(function(s){
+        s.done = s.done || {};
+        s.done.m8 = true;
+      });
+    }
+    if (window.BANK && window.BANK.flow && typeof window.BANK.flow.completeLabAndGoTest === "function") {
+      window.BANK.flow.completeLabAndGoTest("m8", { delayMs: 2000 });
+    }
+  }
+}
+
+function resetLab(){
+  ["s1","s2","s3","s4"].forEach(function(id){ document.getElementById(id).value = ""; });
+  document.getElementById("goTestBtn").style.display = "none";
+  var out = document.getElementById("outBox");
+  out.className = "out";
+  out.textContent = "[Lab Reset] Complete all 4 scenarios to pass m8 lab.";
+}
+</script>
+</body>
+</html>

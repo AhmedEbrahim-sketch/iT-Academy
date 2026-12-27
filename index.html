@@ -102,6 +102,8 @@
       <div class="sub" id="userInfo"></div>
     </div>
     <div class="row" id="navActions">
+      <a class="btn alt" href="windows-lab.html">معمل Windows</a>
+      <a class="btn alt" href="ad-net-lab.html">معمل AD وGPO</a>
       <a class="btn alt hide" id="interviewPageLink" href="interview.html">تقييم المقابلات</a>
       <a class="btn alt hide" id="adminLink" href="admin.html">إدارة الحسابات</a>
       <button class="btn alt" id="logoutBtn" type="button">تسجيل الخروج</button>
@@ -433,13 +435,22 @@
     if (level && level !== "all") base += "&level=" + encodeURIComponent(level);
     return base;
   }
-  function isModCompleted(m){
+  function isModRead(m){
     var idx = mods.indexOf(m), lessonKey = idx >= 0 ? ("l" + (idx + 1)) : "";
-    return Boolean((testsMap && testsMap[m.id] && testsMap[m.id].passed) || (projectsMap && projectsMap[m.id] && projectsMap[m.id].completed) || (doneMap && (doneMap[m.id] || (lessonKey && doneMap[lessonKey]))));
+    return Boolean(readMap && (readMap[m.id] || (lessonKey && readMap[lessonKey])));
+  }
+  function isModLabDone(m){
+    var idx = mods.indexOf(m), lessonKey = idx >= 0 ? ("l" + (idx + 1)) : "";
+    return Boolean(doneMap && (doneMap[m.id] || (lessonKey && doneMap[lessonKey])));
+  }
+  function isModTestPassed(m){
+    return Boolean(testsMap && testsMap[m.id] && testsMap[m.id].passed);
+  }
+  function isModCompleted(m){
+    return Boolean(isModTestPassed(m) || (projectsMap && projectsMap[m.id] && projectsMap[m.id].completed) || isModLabDone(m));
   }
   function isModStarted(m){
-    var idx = mods.indexOf(m), lessonKey = idx >= 0 ? ("l" + (idx + 1)) : "";
-    return Boolean((readMap && (readMap[m.id] || (lessonKey && readMap[lessonKey]))) || (testsMap && testsMap[m.id]) || (projectsMap && projectsMap[m.id]));
+    return Boolean(isModRead(m) || (testsMap && testsMap[m.id]) || (projectsMap && projectsMap[m.id]) || isModLabDone(m));
   }
   function rememberLastMod(modId){ if (modId) try { localStorage.setItem(userKey, String(modId)); } catch (e) {} }
   function getLastModId(){ try { return localStorage.getItem(userKey) || ""; } catch (e) { return ""; } }
@@ -535,7 +546,9 @@
     }
     filtered.forEach(function(m){
       var st = getModStatus(m), tr = getModTrack(m);
-      var card = document.createElement("div"); card.className = "card";
+      var readOk = isModRead(m), labOk = isModLabDone(m), testOk = isModTestPassed(m);
+
+      var card = document.createElement("div"); card.className = "card"; card.setAttribute("data-mod", m.id);
       var title = document.createElement("h3"); title.textContent = m.title || m.id;
       var desc = document.createElement("p"); desc.className = "sub"; desc.textContent = m.outcome || "الخطوة 1: ذاكر الشرح والمشروع ثم انتقل للتطبيق والأسئلة.";
       var meta = document.createElement("div"); meta.className = "mod-meta";
@@ -547,15 +560,30 @@
         var pb = document.createElement("span"); pb.className = "badge ok"; pb.textContent = "المشروع معتمد ✓"; meta.appendChild(pb);
       }
 
+      var flowBadges = document.createElement("div"); flowBadges.className = "mod-badges";
+      [
+        { t: "قراءة", ok: readOk },
+        { t: "معمل", ok: labOk },
+        { t: "اختبار", ok: testOk }
+      ].forEach(function(step){
+        var sp = document.createElement("span");
+        sp.className = "badge" + (step.ok ? " ok" : "");
+        sp.textContent = step.t + (step.ok ? " ✓" : " •");
+        flowBadges.appendChild(sp);
+      });
+
       var actions = document.createElement("div"); actions.className = "row"; actions.style.gap = "8px";
       var studyLink = document.createElement("a"); studyLink.className = "btn"; studyLink.href = getStudyUrl(m); studyLink.textContent = "1. المذاكرة والمشروع";
       studyLink.addEventListener("click", function(){ rememberLastMod(m.id); });
       var quizLink = document.createElement("a"); quizLink.className = "btn alt";
       quizLink.href = (m && m.lesson && m.lesson.indexOf("test.html") !== 0) ? m.lesson : ("test.html#" + encodeURIComponent(m.id));
       quizLink.textContent = "2. التطبيق والأسئلة"; quizLink.addEventListener("click", function(){ rememberLastMod(m.id); });
+      var testLink = document.createElement("a"); testLink.className = "btn alt";
+      testLink.href = "test.html#" + encodeURIComponent(m.id);
+      testLink.textContent = "3. الاختبار"; testLink.addEventListener("click", function(){ rememberLastMod(m.id); });
 
-      actions.appendChild(studyLink); actions.appendChild(quizLink);
-      card.appendChild(title); card.appendChild(desc); card.appendChild(meta); card.appendChild(actions);
+      actions.appendChild(studyLink); actions.appendChild(quizLink); actions.appendChild(testLink);
+      card.appendChild(title); card.appendChild(desc); card.appendChild(meta); card.appendChild(flowBadges); card.appendChild(actions);
       modsGrid.appendChild(card);
     });
   }
@@ -707,3 +735,6 @@
 </script>
 </body>
 </html>
+```[cite: 1]
+
+بعد الرفع، اضغط **`Ctrl + F5`** وتأكد أن `windows-lab.html` و`ad-net-lab.html` و`test.html` موجودين في نفس المجلد.

@@ -39,14 +39,13 @@
       <h1 id="testTitle">جارٍ التحميل...</h1>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn" href="index.html">الرئيسية</a>
       <a class="btn" id="backStudy" href="study.html#m5">← الدرس</a>
       <a class="btn" id="backLab" href="windows-lab.html">المعمل التفاعلي</a>
     </div>
   </div>
 
-  <div class="gate" id="gateBox">
-    <strong>تنبيه المسار:</strong> لم يُسجَّل إتمام المعمل التفاعلي لهذه الوحدة بعد. يُفضّل إكماله أولاً لضمان التسلسل، لكن يمكنك المتابعة أو العودة للمعمل.
-  </div>
+  <div class="gate" id="gateBox"></div>
 
   <div class="card">
     <div class="controls">
@@ -82,15 +81,26 @@
   var state = B.Store.get();
   var labDone = !!(state.done && state.done[mid]);
   var hasDedicatedLab = m.lesson && m.lesson.indexOf("test.html") === -1;
+  var labHref = hasDedicatedLab ? m.lesson : "ad-net-lab.html";
+  var isLocked = hasDedicatedLab && !labDone;
 
   document.title = "اختبار " + m.title;
   document.getElementById("testMeta").textContent = "الوحدة " + mid.toUpperCase() + " • درجة النجاح 70%";
   document.getElementById("testTitle").textContent = "اختبار: " + m.title;
   document.getElementById("backStudy").href = "study.html#" + mid;
-  document.getElementById("backLab").href = hasDedicatedLab ? m.lesson : ("study.html#" + mid);
+  document.getElementById("backLab").href = labHref;
 
-  if (hasDedicatedLab && !labDone) {
-    document.getElementById("gateBox").style.display = "block";
+  var gateBox = document.getElementById("gateBox");
+  var submitBtn = document.getElementById("submitBtn");
+
+  if (isLocked) {
+    gateBox.style.display = "block";
+    gateBox.innerHTML =
+      '<strong>الاختبار مقفول مؤقتاً:</strong> لازم تكمل <b>المعمل التفاعلي</b> أولاً قبل تسليم الاختبار. ' +
+      '<a href="' + labHref + '" class="btn pri" style="margin-right:8px;padding:6px 12px">فتح المعمل الآن ←</a>';
+    submitBtn.disabled = true;
+    submitBtn.style.opacity = ".5";
+    submitBtn.style.cursor = "not-allowed";
   }
 
   var currentQuestions = [];
@@ -121,7 +131,7 @@
       var optsHtml = opts.map(function(opt, oi){
         var id = "q_" + idx + "_" + oi;
         return '<label class="opt" for="' + id + '">' +
-          '<input type="radio" id="' + id + '" name="q_' + idx + '" value="' + opt.replace(/"/g, "&quot;") + '">' +
+          '<input type="radio" id="' + id + '" name="q_' + idx + '" value="' + opt.replace(/"/g, "&quot;") + '" ' + (isLocked ? "disabled" : "") + '>' +
           opt +
         '</label>';
       }).join("");
@@ -141,8 +151,8 @@
   document.getElementById("levelSel").addEventListener("change", renderQuiz);
   document.getElementById("regenBtn").addEventListener("click", renderQuiz);
 
-  document.getElementById("submitBtn").addEventListener("click", function(){
-    if (!currentQuestions.length) return;
+  submitBtn.addEventListener("click", function(){
+    if (isLocked || !currentQuestions.length) return;
     var correctCount = 0;
     var thTotal = 0, thOk = 0, prTotal = 0, prOk = 0;
 
