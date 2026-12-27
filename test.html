@@ -10,7 +10,7 @@
   body{margin:0;background:var(--bg);color:var(--txt);padding:20px;line-height:1.6}
   .wrap{max-width:920px;margin:auto}
   .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-  .btn{padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);text-decoration:none;cursor:pointer;font-weight:bold;font-size:14px}
+  .btn{padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);text-decoration:none;cursor:pointer;font-weight:bold;font-size:14px;display:inline-block}
   .btn.pri{background:var(--acc);color:#0f172a;border-color:var(--acc)}
   .btn.ok{background:var(--ok);color:#052e16;border-color:var(--ok)}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:14px}
@@ -190,12 +190,11 @@
     resBox.className = "res " + (passed ? "pass" : "fail");
     resBox.innerHTML = passed
       ? ("<div><b>ناجح! نتيجتك: " + score + "%</b> (" + correctCount + "/" + currentQuestions.length + ")</div>" +
-         "<div style='margin-top:6px'>سيتم نقلك تلقائياً إلى الوحدة التالية خلال 2.5 ثانية... <a href='" + nextUrl + "' style='color:#fff;font-weight:bold'>انتقال فوري</a></div>")
+         "<div style='margin-top:10px'>راجع شروحات الإجابات بالأعلى براحتك، وبعدها اضغط للانتقال: " +
+         "<a href='" + nextUrl + "' class='btn ok' style='margin-right:8px'>الانتقال للوحدة التالية ←</a></div>")
       : ("<div><b>تحتاج إعادة المحاولة — نتيجتك: " + score + "%</b> (المطلوب 70% على الأقل). راجع الشروحات بالأعلى ثم اضغط «توليد جولة جديدة».</div>");
 
-    if (passed) {
-      setTimeout(function(){ location.href = nextUrl; }, 2500);
-    }
+    resBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
 
   renderQuiz();
