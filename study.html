@@ -8,7 +8,7 @@
   :root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#f1f5f9;--mut:#94a3b8;--acc:#38bdf8;--ok:#22c55e;--warn:#f59e0b}
   *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
   body{margin:0;background:var(--bg);color:var(--txt);padding:20px;line-height:1.7}
-  .wrap{max-width:940px;margin:auto}
+  .wrap{max-width:960px;margin:auto}
   .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
   .nav{display:flex;gap:8px;flex-wrap:wrap}
   .btn{padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);text-decoration:none;cursor:pointer;font-weight:bold;font-size:14px}
@@ -22,7 +22,7 @@
   .step-pill.done{border-color:var(--ok);color:#86efac}
   .step-pill.cur{border-color:var(--acc);color:var(--acc);font-weight:bold}
   h2{font-size:18px;margin:0 0 10px;color:#e2e8f0}
-  ul{margin:6px 0 0;padding-right:20px}
+  ul,ol{margin:6px 0 0;padding-right:20px}
   li{margin-bottom:6px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   @media(max-width:720px){.grid2{grid-template-columns:1fr}}
@@ -32,6 +32,12 @@
   .media-box{margin:12px 0;background:#020617;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
   .media-box svg,.media-box img{max-width:100%;height:auto;border-radius:8px;display:block;margin:0 auto}
   .media-cap{font-size:13px;color:var(--mut);margin-top:8px}
+  details.guide{margin-top:12px;background:#0f172a;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  details.guide summary{cursor:pointer;font-weight:bold;color:var(--acc)}
+  .tbl{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+  .tbl th,.tbl td{border:1px solid var(--line);padding:8px;text-align:right;vertical-align:top}
+  .tbl th{background:#0f172a;color:#7dd3fc}
+  @media(max-width:640px){body{padding:12px}.card{padding:14px}}
 </style>
 <script src="bank.js"></script>
 </head>
@@ -56,6 +62,38 @@
   </div>
 
   <div id="studySections"></div>
+
+  <div class="card" id="wirelessGuideCard">
+    <h2>دليل سريع: واجهات الراوتر والأكسيس بوينت وتحويل راوتر إلى AP</h2>
+    <div class="mut">ملخص عملي للطلاب قبل دخول المعمل أو الاختبار، مع مخطط الربط الصحيح LAN إلى LAN.</div>
+    <div class="media-box" id="apGuideDiagram"></div>
+
+    <details class="guide" open>
+      <summary>1. مقارنة واجهات (Interfaces) الراوتر والأكسيس بوينت</summary>
+      <table class="tbl">
+        <thead>
+          <tr><th>المنفذ / الواجهة</th><th>الراوتر (Router)</th><th>أكسيس بوينت (AP)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>WAN / Internet</td><td>دخول المزود (Fiber ONT / DSL / كابل)</td><td>نادراً؛ بعض الأجهزة تدعم AP Mode</td></tr>
+          <tr><td>LAN / PoE In</td><td>توصيل السويتش والأجهزة الداخلية</td><td>بيانات + طاقة (802.3af/at/bt) بكابل واحد</td></tr>
+          <tr><td>Uplink / Trunk</td><td>ربط مع Core/Distribution</td><td>تمرير أكثر من VLAN إلى السويتش</td></tr>
+          <tr><td>Radios</td><td>بث منزلي مدمج (2.4 / 5 / 6 GHz)</td><td>تغطية عالية + Roaming وإدارة مركزية</td></tr>
+        </tbody>
+      </table>
+    </details>
+
+    <details class="guide">
+      <summary>2. خطوات تحويل راوتر قديم إلى Access Point (بدون تعارض IP)</summary>
+      <ol>
+        <li>افصل الراوتر القديم عن الشبكة الرئيسية، وادخل على لوحته (أو اعمل Reset لو الإعدادات قديمة).</li>
+        <li>أعطِ LAN للراوتر القديم IP ثابت داخل نفس الشبكة لكن خارج توزيع DHCP الرئيسي (مثال: الرئيسي <code>192.168.1.1</code> والـ AP <code>192.168.1.2</code>).</li>
+        <li>عطّل <b>DHCP Server</b> في الراوتر القديم تماماً.</li>
+        <li>اضبط اسم الواي فاي وتشفير <b>WPA2/WPA3</b> وثبّت قنوات مناسبة.</li>
+        <li>وصّل كابل Ethernet من <b>LAN</b> في الرئيسي إلى <b>LAN</b> في الراوتر المحوّل (تجنب WAN في الوضع الكلاسيكي).</li>
+      </ol>
+    </details>
+  </div>
 
   <div class="grid2">
     <div class="card">
@@ -83,23 +121,23 @@
 (function(){
   var B = window.BANK;
   var mid = (location.hash || "#m5").replace("#", "").trim() || "m5";
-  var m = B.mod(mid) || B.mod("m5");
-  mid = m.id;
+  var m = (B && B.mod && B.mod(mid)) || (B && B.mod && B.mod("m5")) || { id: mid, title: "وحدة تدريبية", track: "net", study: [] };
+  mid = m.id || mid;
 
-  var state = B.Store.get();
+  var state = (B && B.Store && B.Store.get) ? B.Store.get() : {};
   var isRead = !!(state.read && state.read[mid]);
   var isLabDone = !!(state.done && state.done[mid]);
   var testRec = (state.tests && state.tests[mid]) || {};
   var isPassed = !!testRec.passed;
 
   document.title = m.title + " — قراءة الدرس";
-  document.getElementById("modMeta").textContent = "الوحدة " + mid.toUpperCase() + " • المسار: " + m.track.toUpperCase();
+  document.getElementById("modMeta").textContent = "الوحدة " + mid.toUpperCase() + " • المسار: " + (m.track || "IT").toUpperCase();
   document.getElementById("modTitle").textContent = m.title;
   document.getElementById("modPrereq").textContent = "المتطلب السابق: " + (m.prereq || "لا يوجد");
   document.getElementById("modOutcome").textContent = "المخرج المتوقع: " + (m.outcome || "");
 
-  var labUrl = B.flow ? B.flow.lessonUrl(mid) : (m.lesson || ("test.html#" + mid));
-  var testUrl = B.flow ? B.flow.testUrl(mid) : ("test.html#" + mid);
+  var labUrl = (B && B.flow) ? B.flow.lessonUrl(mid) : (m.lesson || ("test.html#" + mid));
+  var testUrl = (B && B.flow) ? B.flow.testUrl(mid) : ("test.html#" + mid);
   document.getElementById("labLink").href = labUrl;
   document.getElementById("testLink").href = testUrl;
   document.getElementById("directTestBtn").href = testUrl;
@@ -144,6 +182,19 @@
         '<rect x="575" y="30" width="165" height="115" rx="8" fill="#1e293b" stroke="#f59e0b"/><text x="657" y="62" fill="#fde68a" font-size="14" text-anchor="middle">Core / Nexus</text><text x="657" y="92" fill="#94a3b8" font-size="12" text-anchor="middle">9500 / Nexus 9K</text><text x="657" y="118" fill="#e2e8f0" font-size="12" text-anchor="middle">10G–100G Backbone</text>' +
       '</svg>';
     }
+    if (kind === "ap_mode") {
+      return '<svg viewBox="0 0 760 175" xmlns="http://www.w3.org/2000/svg">' +
+        '<rect width="760" height="175" rx="10" fill="#0b1220"/>' +
+        '<rect x="25" y="42" width="215" height="90" rx="8" fill="#1e293b" stroke="#38bdf8"/>' +
+        '<text x="132" y="76" fill="#7dd3fc" font-size="14" text-anchor="middle">الراوتر الرئيسي</text>' +
+        '<text x="132" y="102" fill="#e2e8f0" font-size="12" text-anchor="middle">LAN: 192.168.1.1 (DHCP ON)</text>' +
+        '<line x1="240" y1="87" x2="520" y2="87" stroke="#22c55e" stroke-width="3"/>' +
+        '<text x="380" y="72" fill="#86efac" font-size="12" text-anchor="middle">كابل LAN → LAN</text>' +
+        '<rect x="520" y="42" width="215" height="90" rx="8" fill="#1e293b" stroke="#f59e0b"/>' +
+        '<text x="627" y="76" fill="#fde68a" font-size="14" text-anchor="middle">راوتر محوّل لـ AP</text>' +
+        '<text x="627" y="102" fill="#e2e8f0" font-size="12" text-anchor="middle">LAN: 192.168.1.2 (DHCP OFF)</text>' +
+      '</svg>';
+    }
     if (kind === "routers_cisco") {
       return '<svg viewBox="0 0 760 185" xmlns="http://www.w3.org/2000/svg">' +
         '<rect width="760" height="185" rx="10" fill="#0b1220"/>' +
@@ -155,11 +206,17 @@
     return "";
   }
 
+  document.getElementById("apGuideDiagram").innerHTML =
+    svgDiagram("ap_mode") + '<div class="media-cap">ربط LAN إلى LAN مع إطفاء DHCP في الراوتر المحوّل إلى Access Point.</div>';
+
   function resolveSectionMedia(sec){
     var h = (sec.h || "").toLowerCase();
     var cap = sec.cap || "";
     var kind = "";
-    if (h.indexOf("عناوين") !== -1 || h.indexOf("apipa") !== -1 || h.indexOf("ip") !== -1) {
+    if (h.indexOf("أكسيس") !== -1 || h.indexOf("access point") !== -1 || h.indexOf("تحويل") !== -1) {
+      kind = "ap_mode";
+      if (!cap) cap = "توصيل LAN إلى LAN وتثبيت IP خارج نطاق DHCP الرئيسي.";
+    } else if (h.indexOf("عناوين") !== -1 || h.indexOf("apipa") !== -1 || h.indexOf("ip") !== -1) {
       kind = "apipa";
       if (!cap) cap = "مثال حالة APIPA (169.254.x.x) عند فشل الوصول لخادم DHCP.";
     } else if (h.indexOf("dhcp") !== -1 || h.indexOf("dns") !== -1 || h.indexOf("بوابة") !== -1) {
@@ -220,10 +277,12 @@
     : "إتمام القراءة والانتقال لاختبار الوحدة ←";
 
   finishBtn.addEventListener("click", function(){
-    if (B.flow && typeof B.flow.markReadAndGoLab === "function") {
+    if (B && B.flow && typeof B.flow.markReadAndGoLab === "function") {
       B.flow.markReadAndGoLab(mid);
+    } else if (B && B.Store && typeof B.Store.update === "function") {
+      B.Store.update(function(s){ s.read = s.read || {}; s.read[mid] = true; });
+      location.href = labUrl;
     } else {
-      B.Store.update(function(s){ s.read[mid] = true; });
       location.href = labUrl;
     }
   });
