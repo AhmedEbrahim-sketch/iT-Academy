@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مُشخّص الأعطال التفاعلي — الدعم الفني والشبكات</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#f1f5f9;--mut:#94a3b8;--acc:#38bdf8;--ok:#22c55e;--warn:#f59e0b}
+  *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--txt);padding:20px;line-height:1.7}
+  .wrap{max-width:920px;margin:auto}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  h1{margin:0;color:var(--acc);font-size:22px}
+  .mut{color:var(--mut);font-size:13px}
+  .btn{padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);text-decoration:none;cursor:pointer;font-weight:bold;font-size:13px}
+  .btn.pri{background:var(--acc);color:#0f172a;border-color:var(--acc)}
+  .btn.ok{background:var(--ok);color:#052e16;border-color:var(--ok)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  .pill{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:#0f172a;color:var(--txt);cursor:pointer;font-size:13px;font-weight:bold}
+  .pill.active{border-color:var(--acc);background:#082f49;color:#7dd3fc}
+  .cmd{direction:ltr;text-align:left;font-family:monospace;background:#020617;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13px;white-space:pre-line;margin:10px 0}
+  .warn{border-right:4px solid var(--warn);background:#0f172a;padding:10px 14px;border-radius:8px;margin-top:10px;font-size:13px}
+  ul{margin:6px 0 0;padding-right:20px}
+  li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>مُشخّص الأعطال التفاعلي (Symptom → Fix)</h1>
+      <div class="mut">اختر العرض الظاهر على الجهاز لتحديد السبب الأرجح، الأوامر، ونقطة التحقق.</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn" href="index.html">الرئيسية</a>
+      <a class="btn" href="study.html#m7">درس الشبكات</a>
+      <a class="btn" href="health-check.html">فحص الملفات</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="mut">1. اختر العطل:</div>
+    <div class="pills" id="pills"></div>
+    <h2 id="title" style="margin:8px 0 6px;font-size:18px"></h2>
+    <div id="cause" class="mut"></div>
+    <ul id="steps"></ul>
+    <div class="cmd" id="cmdBox"></div>
+    <button class="btn ok" type="button" onclick="copyCmd()">نسخ الأوامر</button>
+    <div class="warn" id="trapBox"></div>
+  </div>
+</div>
+
+<script>
+var CASES = [
+  {
+    id: "apipa",
+    label: "IP يبدأ بـ 169.254 (APIPA)",
+    title: "فشل الحصول على عنوان من DHCP",
+    cause: "الجهاز متصل مادياً أو لاسلكياً لكن لم يستلم رد DHCP (مشكلة منفذ/سويتش، تعطل DHCP، أو عزل VLAN).",
+    steps: [
+      "تأكد من سلامة الكابل أو المنفذ على السويتش/الراوتر.",
+      "جدّد العنوان عبر ipconfig /release ثم ipconfig /renew.",
+      "قارن جهازاً آخر على نفس المنفذ؛ لو نفس المشكلة فالفحص عند DHCP/Switch."
+    ],
+    cmd: "ipconfig /all\nipconfig /release\nipconfig /renew",
+    trap: "تجنّب تثبيت IP عشوائي يدوياً دون مراجعة نطاق DHCP والبوابة."
+  },
+  {
+    id: "dns",
+    label: "Ping للـ IP شغال والمواقع لا تفتح",
+    title: "مشكلة في DNS أو البروكسي",
+    cause: "الاتصال الشبكي والـ Gateway يعملان، لكن ترجمة أسماء النطاقات إلى IP متوقفة أو خاطئة.",
+    steps: [
+      "اختبر الوصول إلى Default Gateway ثم إلى 8.8.8.8.",
+      "جرّب nslookup لمعرفة هل الخادم يرد أم يحدث Timeout.",
+      "امسح كاش DNS وتأكد من إعدادات DNS التلقائية أو المعتمدة."
+    ],
+    cmd: "ping 192.168.1.1\nping 8.8.8.8\nnslookup google.com\nipconfig /flushdns",
+    trap: "لا تحكم على انقطاع الإنترنت من فشل فتح اسم موقع واحد فقط."
+  },
+  {
+    id: "ap_loop",
+    label: "تعارض IP بعد تحويل راوتر لـ AP",
+    title: "تشغيل DHCP على الراوتر المحوّل أو ربط خاطئ",
+    cause: "الراوتر القديم يوزّع عناوين تعارض الرئيسي أو موصّل على WAN بدلاً من LAN.",
+    steps: [
+      "ادخل على الراوتر المحوّل وأعطِ LAN عنواناً ثابتاً خارج نطاق DHCP الرئيسي.",
+      "عطّل DHCP Server في الراوتر المحوّل.",
+      "وصّل LAN بالرئيسي إلى LAN في المحوّل."
+    ],
+    cmd: "Main Router LAN : 192.168.1.1 (DHCP ON)\nAP Router LAN   : 192.168.1.2 (DHCP OFF)",
+    trap: "نسيان إطفاء DHCP يسبب سقوط الإنترنت بالتناوب عند كل الأجهزة."
+  },
+  {
+    id: "ransom",
+    label: "اشتباه Ransomware",
+    title: "احتواء فوري ومنع انتشار التشفير",
+    cause: "وجود عملية تشفير نشطة أو امتدادات ملفات غريبة وملاحظات فدية.",
+    steps: [
+      "افصل كابل Ethernet وأوقف Wi-Fi والوسائط الخارجية فوراً.",
+      "أوقف مشاركة الملفات المتأثرة وأبلغ فريق الأمان دون إطفاء عشوائي للسيرفر.",
+      "شغّل Microsoft Defender Offline Scan وتحقق من سلامة النسخ الاحتياطي غير المتصل."
+    ],
+    cmd: "Get-MpComputerStatus\nStart-MpScan -ScanType OfflineScan",
+    trap: "إعادة توصيل الشبكة قبل التأكد من النسخ الاحتياطي وعزل الحسابات يعيد التشفير."
+  }
+];
+
+var current = CASES[0];
+var pillsEl = document.getElementById("pills");
+
+function renderCase(c){
+  current = c;
+  Array.from(pillsEl.children).forEach(function(b){
+    b.classList.toggle("active", b.dataset.id === c.id);
+  });
+  document.getElementById("title").textContent = c.title;
+  document.getElementById("cause").textContent = "السبب الأرجح: " + c.cause;
+  document.getElementById("steps").innerHTML = c.steps.map(function(s){ return "<li>" + s + "</li>"; }).join("");
+  document.getElementById("cmdBox").textContent = c.cmd;
+  document.getElementById("trapBox").textContent = "فخ شائع: " + c.trap;
+}
+
+CASES.forEach(function(c){
+  var b = document.createElement("button");
+  b.type = "button";
+  b.className = "pill";
+  b.dataset.id = c.id;
+  b.textContent = c.label;
+  b.onclick = function(){ renderCase(c); };
+  pillsEl.appendChild(b);
+});
+
+function copyCmd(){
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(current.cmd);
+  }
+}
+
+renderCase(current);
+</script>
+</body>
+</html>

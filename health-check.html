@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فحص جاهزية المنصة — Health Check</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#f1f5f9;--mut:#94a3b8;--acc:#38bdf8;--ok:#22c55e;--err:#ef4444;--warn:#f59e0b}
+  *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--txt);padding:20px;line-height:1.6}
+  .wrap{max-width:920px;margin:auto}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  h1{margin:0;color:var(--acc);font-size:22px}
+  .mut{color:var(--mut);font-size:13px}
+  .btn{padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);text-decoration:none;cursor:pointer;font-weight:bold;font-size:13px}
+  .btn.pri{background:var(--acc);color:#0f172a;border-color:var(--acc)}
+  .btn.ok{background:var(--ok);color:#052e16;border-color:var(--ok)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border:1px solid var(--line);padding:9px;text-align:right}
+  th{background:#0f172a;color:#7dd3fc}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:bold}
+  .ok{background:#052e16;color:#86efac;border:1px solid var(--ok)}
+  .err{background:#450a0a;color:#fca5a5;border:1px solid var(--err)}
+  .warn{background:#451a03;color:#fde68a;border:1px solid var(--warn)}
+  .mono{direction:ltr;text-align:left;font-family:monospace;background:#020617;padding:12px;border-radius:8px;border:1px solid var(--line);font-size:12px;white-space:pre-line;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>فحص جاهزية المنصة (Health Check)</h1>
+      <div class="mut">يتحقق من وجود الملفات الأساسية، حالة الكاش، وService Workers قبل تسليم الرابط للطلاب.</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn" href="index.html">الرئيسية</a>
+      <a class="btn" href="triage.html">مُشخّص الأعطال</a>
+      <button class="btn pri" type="button" onclick="runCheck()">إعادة الفحص</button>
+      <button class="btn ok" type="button" onclick="forceRefresh()">تحديث الكاش وإعادة التحميل</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div id="summary" class="mut" style="margin-bottom:10px">جارٍ فحص الملفات...</div>
+    <table>
+      <thead>
+        <tr><th>الملف</th><th>الحالة</th><th>التفاصيل</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="mono" id="envBox"></div>
+  </div>
+</div>
+
+<script>
+var FILES = [
+  "index.html",
+  "study.html",
+  "test.html",
+  "bank.js",
+  "system-admin.html",
+  "windows-lab.html",
+  "triage.html"
+];
+
+function badge(cls, txt){
+  return '<span class="badge ' + cls + '">' + txt + '</span>';
+}
+
+async function checkFile(name){
+  if (location.protocol === "file:") {
+    return { name: name, cls: "warn", status: "محلي (file://)", detail: "يُفضّل الفحص عبر سيرفر أو استضافة للتحقق من HTTP 200" };
+  }
+  try {
+    var url = name + "?v=" + Date.now();
+    var res = await fetch(url, { cache: "no-store" });
+    if (res.ok) {
+      return { name: name, cls: "ok", status: "HTTP " + res.status, detail: "متاح ويعمل" };
+    }
+    return { name: name, cls: "err", status: "HTTP " + res.status, detail: "غير موجود أو مساره خاطئ" };
+  } catch (e) {
+    return { name: name, cls: "err", status: "خطأ شبكة", detail: e.message || "تعذر الوصول" };
+  }
+}
+
+async function runCheck(){
+  var tbody = document.getElementById("rows");
+  tbody.innerHTML = "";
+  var results = await Promise.all(FILES.map(checkFile));
+  var okCount = 0;
+
+  results.forEach(function(r){
+    if (r.cls === "ok") okCount++;
+    var tr = document.createElement("tr");
+    tr.innerHTML = "<td><code>" + r.name + "</code></td><td>" + badge(r.cls, r.status) + "</td><td>" + r.detail + "</td>";
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById("summary").textContent =
+    "النتيجة: " + okCount + " من " + FILES.length + " ملفات متاحة عبر HTTP (الوقت: " + new Date().toLocaleTimeString() + ")";
+
+  var swInfo = "Service Workers: غير مدعوم أو file://";
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    var regs = await navigator.serviceWorker.getRegistrations();
+    swInfo = "Service Workers مسجلة: " + regs.length;
+  }
+  var bankOk = !!(window.BANK && window.BANK.Store);
+  document.getElementById("envBox").textContent =
+    "Protocol: " + location.protocol + "\n" +
+    "Host: " + (location.host || "local") + "\n" +
+    swInfo + "\n" +
+    "BANK.Store loaded: " + (bankOk ? "YES" : "NO (check bank.js on same origin)");
+}
+
+async function forceRefresh(){
+  if ("caches" in window) {
+    var keys = await caches.keys();
+    await Promise.all(keys.map(function(k){ return caches.delete(k); }));
+  }
+  if ("serviceWorker" in navigator) {
+    var regs = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.map(function(r){ return r.unregister(); }));
+  }
+  var u = new URL(location.href);
+  u.searchParams.set("v", Date.now());
+  location.replace(u.toString());
+}
+
+runCheck();
+</script>
+</body>
+</html>
