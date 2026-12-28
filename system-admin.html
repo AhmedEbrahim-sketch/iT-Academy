@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>معمل إدارة النظام والفيروسات — m6</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#f1f5f9;--mut:#94a3b8;--acc:#38bdf8;--ok:#22c55e;--err:#ef4444}
+  *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--txt);padding:20px;line-height:1.6}
+  .wrap{max-width:920px;margin:auto}
+  h1{margin:0 0 6px;color:var(--acc);font-size:22px}
+  .mut{color:var(--mut);font-size:14px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:680px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-size:13px;color:var(--mut);margin-bottom:5px}
+  select{width:100%;padding:9px;border-radius:8px;border:1px solid var(--line);background:#0f172a;color:var(--txt)}
+  .btn{margin-top:14px;padding:10px 18px;border:none;border-radius:8px;background:var(--ok);color:#052e16;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block}
+  .btn.sec{background:var(--line);color:var(--txt)}
+  .btn.pri{background:var(--acc);color:#0f172a}
+  .out{margin-top:14px;padding:14px;border-radius:10px;background:#020617;border:1px solid var(--line);font-family:monospace;font-size:13px;white-space:pre-line;direction:ltr;text-align:left}
+  .ok{color:#86efac}.err{color:#fca5a5}
+  .top-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .top-nav a{padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);text-decoration:none;font-size:13px}
+  .done-box{margin-top:14px;padding:14px;border-radius:10px;border:1px solid var(--ok);background:#052e16;color:#dcfce7;display:none}
+</style>
+<script src="bank.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-nav">
+    <a href="study.html#m6">← العودة لدرس m6</a>
+    <a href="test.html#m6">اختبار وحدة m6 →</a>
+    <a href="index.html">الرئيسية</a>
+  </div>
+
+  <h1>معمل إدارة النظام وعزل الفيروسات (m6)</h1>
+  <div class="mut">أكمل السيناريوهات الأربعة لتسجيل إتمام العملي وفتح امتحان وحدة m6.</div>
+
+  <div class="card">
+    <div class="grid">
+      <div>
+        <label>1. اشتباه إصابة Ransomware على جهاز متصل بالشبكة</label>
+        <select id="s1">
+          <option value="">-- اختر الإجراء الأول --</option>
+          <option value="iso">فصل كابل الشبكة وإيقاف Wi-Fi والوسائط الخارجية فوراً</option>
+          <option value="sfc">تشغيل sfc /scannow والانتظار</option>
+          <option value="reboot">إعادة تشغيل السيرفر فوراً</option>
+        </select>
+      </div>
+      <div>
+        <label>2. بطء شديد مع شاشات زرقاء متكررة</label>
+        <select id="s2">
+          <option value="">-- اختر بداية التشخيص --</option>
+          <option value="ev">مراجعة Event Viewer وآخر تغيير ثم sfc /scannow</option>
+          <option value="uac">تعطيل UAC وWindows Defender</option>
+          <option value="del">حذف مجلد System32</option>
+        </select>
+      </div>
+      <div>
+        <label>3. موظف لا يفتح مجلداً مشتركاً رغم ظهوره</label>
+        <select id="s3">
+          <option value="">-- اختر الحل الصحيح --</option>
+          <option value="perm">مراجعة صلاحيات Share/NTFS وتطبيق Least Privilege</option>
+          <option value="full">منح Everyone صلاحية Full Control</option>
+          <option value="dns">تغيير كابل الشاشة</option>
+        </select>
+      </div>
+      <div>
+        <label>4. فحص برمجيات خبيثة متخفية بعد الإقلاع</label>
+        <select id="s4">
+          <option value="">-- اختر الأداة --</option>
+          <option value="off">Microsoft Defender Offline Scan</option>
+          <option value="calc">Disk Cleanup فقط</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn" type="button" onclick="checkLab()">تحقق وحفظ العملي</button>
+    <button class="btn sec" type="button" onclick="resetLab()">إعادة ضبط</button>
+
+    <div class="out" id="outBox">[Lab Ready] Complete all 4 scenarios to unlock m6 exam.</div>
+    <div class="done-box" id="doneBox">
+      <b>تم تسجيل إتمام العملي لوحدة m6.</b>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn pri" href="test.html#m6">دخول امتحان m6 ←</a>
+        <a class="btn sec" href="index.html">العودة للرئيسية</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function checkLab(){
+  var ok1 = document.getElementById("s1").value === "iso";
+  var ok2 = document.getElementById("s2").value === "ev";
+  var ok3 = document.getElementById("s3").value === "perm";
+  var ok4 = document.getElementById("s4").value === "off";
+
+  var out = document.getElementById("outBox");
+  out.innerHTML = [
+    (ok1 ? "[OK] " : "[ERR] ") + "Isolation: Network/Wi-Fi disconnected",
+    (ok2 ? "[OK] " : "[ERR] ") + "Diagnostics: Event Viewer + sfc /scannow",
+    (ok3 ? "[OK] " : "[ERR] ") + "Permissions: Share/NTFS + Least Privilege",
+    (ok4 ? "[OK] " : "[ERR] ") + "Scan: Defender Offline Scan"
+  ].join("\n");
+  out.className = "out " + ((ok1 && ok2 && ok3 && ok4) ? "ok" : "err");
+
+  if (ok1 && ok2 && ok3 && ok4) {
+    if (window.BANK && window.BANK.Store && typeof window.BANK.Store.update === "function") {
+      window.BANK.Store.update(function(s){
+        s.read = s.read || {}; s.read.m6 = true;
+        s.done = s.done || {}; s.done.m6 = true;
+      });
+    }
+    document.getElementById("doneBox").style.display = "block";
+  }
+}
+
+function resetLab(){
+  ["s1","s2","s3","s4"].forEach(function(id){ document.getElementById(id).value = ""; });
+  document.getElementById("doneBox").style.display = "none";
+  var out = document.getElementById("outBox");
+  out.className = "out";
+  out.textContent = "[Lab Reset] Complete all 4 scenarios to unlock m6 exam.";
+}
+</script>
+</body>
+</html>
