@@ -104,7 +104,9 @@
     <div class="row" id="navActions">
       <a class="btn alt" href="windows-lab.html">معمل Windows</a>
       <a class="btn alt" href="ad-net-lab.html">معمل AD وGPO</a>
+      <a class="btn alt" href="triage.html">مُشخّص الأعطال</a>
       <a class="btn alt hide" id="interviewPageLink" href="interview.html">تقييم المقابلات</a>
+      <a class="btn alt hide" id="healthCheckLink" href="health-check.html">فحص الجاهزية</a>
       <a class="btn alt hide" id="adminLink" href="admin.html">إدارة الحسابات</a>
       <button class="btn alt" id="logoutBtn" type="button">تسجيل الخروج</button>
     </div>
@@ -114,7 +116,7 @@
 <main class="wrap" id="appRoot">
   <section class="card" id="welcomeCard">
     <h1 id="welcomeTitle">مرحباً بك</h1>
-    <p class="sub" id="welcomeSub">تنقّل بين الكورسات، الإنجازات، ووضع المقابلة والتدريب التفاعلي (اختصار التنقل: Alt + 1 / 2 / 3).</p>
+    <p class="sub" id="welcomeSub">تنقّل بين الكورسات والإنجازات (اختصار التنقل: Alt + 1 / 2).</p>
 
     <div class="highlight-strip" id="studentHighlights">
       <div class="card" id="resumeCard">
@@ -140,7 +142,7 @@
     <div class="tabs-bar" role="tablist" aria-label="أقسام المنصة">
       <button class="tab-btn active" type="button" data-tab="courses">الكورسات</button>
       <button class="tab-btn" type="button" data-tab="achievements">الإنجازات</button>
-      <button class="tab-btn" type="button" data-tab="interview">وضع المقابلة والتفاعلي</button>
+      <button class="tab-btn hide" type="button" id="interviewTabBtn" data-tab="interview">وضع المقابلة والتفاعلي</button>
     </div>
 
     <div id="tab-courses" class="tab-panel">
@@ -244,6 +246,7 @@
   var me = A.require();
   if (!me) return;
 
+  var isManager = me.role === "manager";
   var mods = Array.isArray(B.MODS) ? B.MODS : [];
   var stData = (B.Store && typeof B.Store.get === "function") ? B.Store.get() : {};
   var userData = Object.assign({}, (me && me.data) || {}, stData || {});
@@ -258,10 +261,13 @@
 
   var userInfo = document.getElementById("userInfo");
   var adminLink = document.getElementById("adminLink");
+  var healthCheckLink = document.getElementById("healthCheckLink");
   var interviewPageLink = document.getElementById("interviewPageLink");
+  var interviewTabBtn = document.getElementById("interviewTabBtn");
   var openInterviewToolBtn = document.getElementById("openInterviewToolBtn");
   var logoutBtn = document.getElementById("logoutBtn");
   var welcomeTitle = document.getElementById("welcomeTitle");
+  var welcomeSub = document.getElementById("welcomeSub");
   var welcomeCard = document.getElementById("welcomeCard");
   var modsGrid = document.getElementById("modsGrid");
   var trackProgressGrid = document.getElementById("trackProgressGrid");
@@ -310,11 +316,14 @@
     { id: "cloud", title: "سحابة واتصال", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 18h11a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.4 8.5 3.5 3.5 0 0 0 6.5 18Z"/><path d="M12 11v4" stroke="#e0a21c"/></svg>' }
   ];
 
-  if (userInfo) userInfo.textContent = (me.name || me.username || "") + (me.role === "manager" ? " · مدير" : " · متدرب");
+  if (userInfo) userInfo.textContent = (me.name || me.username || "") + (isManager ? " · مدير" : " · متدرب");
   if (welcomeTitle && me.name) welcomeTitle.textContent = "مرحباً بك، " + me.name;
-  if (me.role === "manager") {
+  if (isManager) {
+    if (welcomeSub) welcomeSub.textContent = "تنقّل بين الكورسات، الإنجازات، ووضع المقابلة والتدريب التفاعلي (اختصار التنقل: Alt + 1 / 2 / 3).";
     if (adminLink) adminLink.classList.remove("hide");
+    if (healthCheckLink) healthCheckLink.classList.remove("hide");
     if (interviewPageLink) interviewPageLink.classList.remove("hide");
+    if (interviewTabBtn) interviewTabBtn.classList.remove("hide");
     if (openInterviewToolBtn) openInterviewToolBtn.classList.remove("hide");
   }
   if (logoutBtn && typeof A.logout === "function") logoutBtn.addEventListener("click", function(){ A.logout(); });
@@ -493,9 +502,15 @@
     var topWeak = candidates[0];
     if (topWeak && topWeak.status.key === "passed" && (topWeak.score < 0 || topWeak.score >= 80)) {
       weaknessTitle.textContent = "أداؤك ممتاز في الوحدات";
-      weaknessDesc.textContent = "يمكنك عمل مراجعة سريعة لوضع المقابلة والتدريب التفاعلي.";
-      weaknessBtn.textContent = "مراجعة المقابلة"; weaknessBtn.href = "#tab-interview";
-      weaknessBtn.onclick = function(e){ e.preventDefault(); activateTab("interview"); };
+      if (isManager) {
+        weaknessDesc.textContent = "يمكنك عمل مراجعة سريعة لوضع المقابلة والتدريب التفاعلي.";
+        weaknessBtn.textContent = "مراجعة المقابلة"; weaknessBtn.href = "#tab-interview";
+        weaknessBtn.onclick = function(e){ e.preventDefault(); activateTab("interview"); };
+      } else {
+        weaknessDesc.textContent = "يمكنك التدرب على سيناريوهات الأعطال العملية في مُشخّص الأعطال.";
+        weaknessBtn.textContent = "فتح مُشخّص الأعطال"; weaknessBtn.href = "triage.html";
+        weaknessBtn.onclick = null;
+      }
     } else if (topWeak) {
       var m = topWeak.mod;
       weaknessTitle.textContent = m.title || m.id;
@@ -515,6 +530,7 @@
   var tabBtns = document.querySelectorAll(".tab-btn");
   var tabPanels = { courses: document.getElementById("tab-courses"), achievements: document.getElementById("tab-achievements"), interview: document.getElementById("tab-interview") };
   function activateTab(tabName){
+    if (tabName === "interview" && !isManager) return;
     if (!tabPanels[tabName]) return;
     tabBtns.forEach(function(btn){ btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName); });
     Object.keys(tabPanels).forEach(function(k){ if (tabPanels[k]) tabPanels[k].classList.toggle("hide", k !== tabName); });
@@ -524,7 +540,7 @@
     if (!e.altKey) return;
     if (e.key === "1") activateTab("courses");
     else if (e.key === "2") activateTab("achievements");
-    else if (e.key === "3") activateTab("interview");
+    else if (e.key === "3" && isManager) activateTab("interview");
   });
 
   function renderCourses(){
@@ -630,6 +646,7 @@
   }
 
   function renderInterview(){
+    if (!isManager) return;
     interviewModSelect.innerHTML = ""; interviewCards.innerHTML = "";
     mods.forEach(function(m){
       var opt = document.createElement("option"); opt.value = m.id; opt.textContent = m.title || m.id; interviewModSelect.appendChild(opt);
@@ -652,6 +669,7 @@
   }
 
   (function(){
+    if (!isManager) return;
     var qTextEl = document.getElementById("interactiveQText"), audioRowEl = document.getElementById("interactiveAudioRow");
     var choicesEl = document.getElementById("interactiveChoices"), metaEl = document.getElementById("interactiveMeta");
     var progressEl = document.getElementById("interactiveProgressText"), hintBox = document.getElementById("interactiveHintBox");
@@ -721,7 +739,7 @@
   renderResumeCard(); renderWeaknessCard(); renderReadiness();
   renderCourses(); renderAchievements(); renderInterview();
 
-  if (me.role === "manager" && A.admin && typeof A.admin.list === "function") {
+  if (isManager && A.admin && typeof A.admin.list === "function") {
     A.admin.list().then(function(list){
       var count = (list || []).filter(function(u){ return (u.status || "approved") === "pending"; }).length;
       if (!count || document.getElementById("pending-req-banner")) return;
@@ -735,6 +753,3 @@
 </script>
 </body>
 </html>
-```[cite: 1]
-
-بعد الرفع، اضغط **`Ctrl + F5`** وتأكد أن `windows-lab.html` و`ad-net-lab.html` و`test.html` موجودين في نفس المجلد.

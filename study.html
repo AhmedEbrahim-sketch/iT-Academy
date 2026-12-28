@@ -37,6 +37,8 @@
   .tbl{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
   .tbl th,.tbl td{border:1px solid var(--line);padding:8px;text-align:right;vertical-align:top}
   .tbl th{background:#0f172a;color:#7dd3fc}
+  .foot{text-align:center;margin-top:20px;font-size:12px;color:var(--mut)}
+  .foot a{color:var(--mut);text-decoration:underline}
   @media(max-width:640px){body{padding:12px}.card{padding:14px}}
 </style>
 <script src="bank.js"></script>
@@ -50,6 +52,7 @@
     </div>
     <div class="nav">
       <a class="btn" href="index.html">الرئيسية</a>
+      <a class="btn" href="triage.html">مُشخّص الأعطال</a>
       <a class="btn" id="labLink" href="windows-lab.html">المعمل التفاعلي</a>
       <a class="btn" id="testLink" href="test.html#m5">اختبار الوحدة</a>
     </div>
@@ -114,6 +117,10 @@
       <button class="btn ok" id="finishStudyBtn" type="button">إتمام القراءة والانتقال التلقائي للمعمل ←</button>
       <a class="btn pri" id="directTestBtn" href="test.html#m5">الذهاب لاختبار الوحدة مباشرة</a>
     </div>
+  </div>
+
+  <div class="foot">
+    أدوات الصيانة السريعة: <a href="health-check.html">فحص جاهزية الملفات (Health Check)</a>
   </div>
 </div>
 
