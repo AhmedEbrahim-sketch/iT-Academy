@@ -428,43 +428,51 @@
   }
   drawAvatarValue(getSavedAvatar());
 
+  function safeModId(m){
+    var raw = (m && m.id) || "";
+    return (typeof B.normalizeModId === "function") ? B.normalizeModId(raw) : String(raw).trim().toLowerCase();
+  }
   function getModTrack(m){
     if (m && m.track) return m.track;
-    if (!m) return "hw";
-    if (m.id === "m8") return "sys";
-    if (m.id === "m7") return "net";
-    if (m.id === "m5" || m.id === "m6") return "os";
+    var mid = safeModId(m);
+    if (mid === "m8") return "sys";
+    if (mid === "m7") return "net";
+    if (mid === "m5" || mid === "m6") return "os";
     return "hw";
   }
-  function getStudyUrl(m){ return "study.html#" + encodeURIComponent(m.id); }
+  function getStudyUrl(m){ return "study.html#" + encodeURIComponent(safeModId(m)); }
   function getModUrl(m, mode, level){
+    var mid = safeModId(m);
     if (!mode || mode === "study") return getStudyUrl(m);
-    var base = (m && m.lesson && m.lesson.indexOf("test.html") !== 0) ? m.lesson : ("test.html#" + encodeURIComponent(m.id));
+    var base = (m && m.lesson && m.lesson.indexOf("test.html") !== 0) ? m.lesson : ("test.html#" + encodeURIComponent(mid));
     base += (base.indexOf("?") === -1 ? "?" : "&") + "mode=" + encodeURIComponent(mode);
     if (level && level !== "all") base += "&level=" + encodeURIComponent(level);
     return base;
   }
   function isModRead(m){
-    var idx = mods.indexOf(m), lessonKey = idx >= 0 ? ("l" + (idx + 1)) : "";
-    return Boolean(readMap && (readMap[m.id] || (lessonKey && readMap[lessonKey])));
+    var mid = safeModId(m), idx = mods.indexOf(m), lessonKey = idx >= 0 ? ("l" + (idx + 1)) : "";
+    return Boolean(readMap && (readMap[mid] || (lessonKey && readMap[lessonKey])));
   }
   function isModLabDone(m){
-    var idx = mods.indexOf(m), lessonKey = idx >= 0 ? ("l" + (idx + 1)) : "";
-    return Boolean(doneMap && (doneMap[m.id] || (lessonKey && doneMap[lessonKey])));
+    var mid = safeModId(m), idx = mods.indexOf(m), lessonKey = idx >= 0 ? ("l" + (idx + 1)) : "";
+    return Boolean(doneMap && (doneMap[mid] || (lessonKey && doneMap[lessonKey])));
   }
   function isModTestPassed(m){
-    return Boolean(testsMap && testsMap[m.id] && testsMap[m.id].passed);
+    var mid = safeModId(m);
+    return Boolean(testsMap && testsMap[mid] && testsMap[mid].passed);
   }
   function isModCompleted(m){
-    return Boolean(isModTestPassed(m) || (projectsMap && projectsMap[m.id] && projectsMap[m.id].completed) || isModLabDone(m));
+    var mid = safeModId(m);
+    return Boolean(isModTestPassed(m) || (projectsMap && projectsMap[mid] && projectsMap[mid].completed) || isModLabDone(m));
   }
   function isModStarted(m){
-    return Boolean(isModRead(m) || (testsMap && testsMap[m.id]) || (projectsMap && projectsMap[m.id]) || isModLabDone(m));
+    var mid = safeModId(m);
+    return Boolean(isModRead(m) || (testsMap && testsMap[mid]) || (projectsMap && projectsMap[mid]) || isModLabDone(m));
   }
-  function rememberLastMod(modId){ if (modId) try { localStorage.setItem(userKey, String(modId)); } catch (e) {} }
+  function rememberLastMod(modId){ var key = safeModId({ id: modId }); if (key) try { localStorage.setItem(userKey, key); } catch (e) {} }
   function getLastModId(){ try { return localStorage.getItem(userKey) || ""; } catch (e) { return ""; } }
   function getModStatus(m){
-    var t = testsMap && testsMap[m.id], best = (t && typeof t.best === "number") ? t.best : null;
+    var mid = safeModId(m), t = testsMap && testsMap[mid], best = (t && typeof t.best === "number") ? t.best : null;
     if (isModCompleted(m)) return { key: "passed", label: "ناجح", ok: true, best: best };
     if (isModStarted(m)) return { key: "progress", label: "قيد التقدم", ok: false, best: best };
     return { key: "new", label: "جديد", ok: false, best: null };
@@ -485,12 +493,12 @@
 
   function renderResumeCard(){
     if (!mods.length) { resumeTitle.textContent = "لا توجد وحدات متاحة"; resumeBtn.classList.add("hide"); return; }
-    var lastId = getLastModId();
-    var targetMod = mods.find(function(m){ return String(m.id) === String(lastId); }) || mods.find(function(m){ return getModStatus(m).key !== "passed"; }) || mods[0];
+    var lastId = safeModId({ id: getLastModId() });
+    var targetMod = mods.find(function(m){ return safeModId(m) === lastId; }) || mods.find(function(m){ return getModStatus(m).key !== "passed"; }) || mods[0];
     resumeTitle.textContent = targetMod.title || targetMod.id;
     resumeDesc.textContent = "ابدأ أو تابع قراءة شرح الوحدة والمشروع قبل الحل.";
     resumeBtn.href = getStudyUrl(targetMod); resumeBtn.classList.remove("hide");
-    resumeBtn.addEventListener("click", function(){ rememberLastMod(targetMod.id); });
+    resumeBtn.onclick = function(){ rememberLastMod(targetMod.id); };
   }
   function renderWeaknessCard(){
     if (!mods.length) { weaknessTitle.textContent = "لا توجد بيانات"; weaknessBtn.classList.add("hide"); return; }
@@ -561,18 +569,19 @@
       modsGrid.appendChild(empty); return;
     }
     filtered.forEach(function(m){
+      var mid = safeModId(m);
       var st = getModStatus(m), tr = getModTrack(m);
       var readOk = isModRead(m), labOk = isModLabDone(m), testOk = isModTestPassed(m);
 
-      var card = document.createElement("div"); card.className = "card"; card.setAttribute("data-mod", m.id);
-      var title = document.createElement("h3"); title.textContent = m.title || m.id;
+      var card = document.createElement("div"); card.className = "card"; card.setAttribute("data-mod", mid);
+      var title = document.createElement("h3"); title.textContent = m.title || mid;
       var desc = document.createElement("p"); desc.className = "sub"; desc.textContent = m.outcome || "الخطوة 1: ذاكر الشرح والمشروع ثم انتقل للتطبيق والأسئلة.";
       var meta = document.createElement("div"); meta.className = "mod-meta";
 
       var trackBadge = document.createElement("span"); trackBadge.className = "badge"; trackBadge.textContent = TRACK_LABELS[tr] || tr; meta.appendChild(trackBadge);
       var badge = document.createElement("span"); badge.className = "badge" + (st.ok ? " ok" : (st.key === "progress" ? " warn" : "")); badge.textContent = st.label; meta.appendChild(badge);
       if (typeof st.best === "number") { var sb = document.createElement("span"); sb.className = "badge"; sb.textContent = "أفضل نتيجة: " + st.best + "%"; meta.appendChild(sb); }
-      if (projectsMap && projectsMap[m.id] && projectsMap[m.id].completed) {
+      if (projectsMap && projectsMap[mid] && projectsMap[mid].completed) {
         var pb = document.createElement("span"); pb.className = "badge ok"; pb.textContent = "المشروع معتمد ✓"; meta.appendChild(pb);
       }
 
@@ -590,13 +599,13 @@
 
       var actions = document.createElement("div"); actions.className = "row"; actions.style.gap = "8px";
       var studyLink = document.createElement("a"); studyLink.className = "btn"; studyLink.href = getStudyUrl(m); studyLink.textContent = "1. المذاكرة والمشروع";
-      studyLink.addEventListener("click", function(){ rememberLastMod(m.id); });
+      studyLink.addEventListener("click", function(){ rememberLastMod(mid); });
       var quizLink = document.createElement("a"); quizLink.className = "btn alt";
-      quizLink.href = (m && m.lesson && m.lesson.indexOf("test.html") !== 0) ? m.lesson : ("test.html#" + encodeURIComponent(m.id));
-      quizLink.textContent = "2. التطبيق والأسئلة"; quizLink.addEventListener("click", function(){ rememberLastMod(m.id); });
+      quizLink.href = (m && m.lesson && m.lesson.indexOf("test.html") !== 0) ? m.lesson : ("test.html#" + encodeURIComponent(mid));
+      quizLink.textContent = "2. التطبيق والأسئلة"; quizLink.addEventListener("click", function(){ rememberLastMod(mid); });
       var testLink = document.createElement("a"); testLink.className = "btn alt";
-      testLink.href = "test.html#" + encodeURIComponent(m.id);
-      testLink.textContent = "3. الاختبار"; testLink.addEventListener("click", function(){ rememberLastMod(m.id); });
+      testLink.href = "test.html#" + encodeURIComponent(mid);
+      testLink.textContent = "3. الاختبار"; testLink.addEventListener("click", function(){ rememberLastMod(mid); });
 
       actions.appendChild(studyLink); actions.appendChild(quizLink); actions.appendChild(testLink);
       card.appendChild(title); card.appendChild(desc); card.appendChild(meta); card.appendChild(flowBadges); card.appendChild(actions);
@@ -649,17 +658,18 @@
     if (!isManager) return;
     interviewModSelect.innerHTML = ""; interviewCards.innerHTML = "";
     mods.forEach(function(m){
-      var opt = document.createElement("option"); opt.value = m.id; opt.textContent = m.title || m.id; interviewModSelect.appendChild(opt);
+      var mid = safeModId(m);
+      var opt = document.createElement("option"); opt.value = mid; opt.textContent = m.title || mid; interviewModSelect.appendChild(opt);
       var c = document.createElement("div"); c.className = "card";
-      var title = document.createElement("h3"); title.textContent = m.title || m.id;
-      var desc = document.createElement("p"); desc.className = "sub"; desc.textContent = "مراجعة عملية وسريعة لمحور " + (m.title || m.id) + ".";
+      var title = document.createElement("h3"); title.textContent = m.title || mid;
+      var desc = document.createElement("p"); desc.className = "sub"; desc.textContent = "مراجعة عملية وسريعة لمحور " + (m.title || mid) + ".";
       var btn = document.createElement("a"); btn.className = "btn";
       btn.href = getModUrl(m, "interview", interviewLevelSelect ? interviewLevelSelect.value : "all");
-      btn.textContent = "فتح الوحدة للمراجعة"; btn.addEventListener("click", function(){ rememberLastMod(m.id); });
+      btn.textContent = "فتح الوحدة للمراجعة"; btn.addEventListener("click", function(){ rememberLastMod(mid); });
       c.appendChild(title); c.appendChild(desc); c.appendChild(btn); interviewCards.appendChild(c);
     });
     function syncInterviewHref(){
-      var chosen = mods.find(function(x){ return String(x.id) === String(interviewModSelect.value); });
+      var chosen = mods.find(function(x){ return safeModId(x) === String(interviewModSelect.value); });
       var lv = interviewLevelSelect ? interviewLevelSelect.value : "all";
       startInterviewBtn.href = chosen ? getModUrl(chosen, "interview", lv) : "interview.html";
     }
@@ -682,7 +692,7 @@
     var levelNames = { 1: "مستوى 1 · أساسي", 2: "مستوى 2 · تطبيقي", 3: "مستوى 3 · تشخيصي" };
 
     function loadInteractiveBatch(){
-      var mid = interviewModSelect.value || (mods[0] && mods[0].id);
+      var mid = interviewModSelect.value || (mods[0] && safeModId(mods[0]));
       var lv = interviewLevelSelect ? interviewLevelSelect.value : "all";
       var pool = (typeof B.pickQuestions === "function") ? B.pickQuestions(mid, 6, lv) : ((typeof B.qs === "function" ? B.qs(mid) : []).slice(0, 6));
       sessionQs = Array.isArray(pool) ? pool : []; idx = 0; renderCurrent();

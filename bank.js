@@ -302,7 +302,7 @@ var MODS=[
  study:[
   {h:"منهجية حل المشكلات",l:["جمع المعلومات وسؤال المستخدم عن التغييرات الأخيرة.","تحديد الفرضية الأكثر احتمالاً واختبارها بأقل تكلفة.","تطبيق الحل والتحقق من عمل النظام بالكامل.","توثيق السبب والحل وإغلاق التذكرة."]},
   {h:"Active Directory والهوية المركزية",l:["Domain Controller (DC): سيرفر يعتمد على Active Directory Domain Services (AD DS) لإدارة المصادقة والصلاحيات في الشبكة.","Workgroup مقابل Domain: في Workgroup كل جهاز يدير حساباته محلياً، وفي Domain توجد إدارة مركزية للحسابات والأجهزة.","Organizational Units (OUs): وحدات تنظيمية لترتيب المستخدمين والأجهزة وتطبيق السياسات (لا تُستخدم كبديل مباشر عن Security Groups للصلاحيات).","Users & Security Groups: منح الصلاحيات عبر المجموعات الأمنية لتسهيل المراجعة والتدقيق."]},
-  {h:"Group Policy (GPO) والسيرفرات",l:["GPO (سياسات المجموعة): تطبق إعدادات تلقائية على الأجهزة أو المستخدمين (مثل قفل الشاشة، منع منافذ، أو ضبط Windows Update) وتُحدّث عبر gpupdate /force وتُراجع عبر gpresult /r أو gpresult /h.","DNS الداخلي: أساسي جداً لـ Active Directory؛ تعطل DNS الداخلي غالباً يمنع انضمام الأجهزة أو تسجيل الدخول.","أدوار السيرفرات الشائعة: File Server (مشاركة الملفات وShadow Copies)، Print Server، DHCP Server، وRDS/Application Servers مع مراقبة CPU/RAM/Disk وBackup."]},
+  {h:"Group Policy (GPO) والسيرفرات",l:["GPO (سياسات المجموعة): تطبق إعدادات تلقائية على المستخدمين أو الأجهزة (مثل قفل الشاشة، منع منافذ، أو ضبط Windows Update) وتُحدّث عبر gpupdate /force وتُراجع عبر gpresult /r أو gpresult /h.","DNS الداخلي: أساسي جداً لـ Active Directory؛ تعطل DNS الداخلي غالباً يمنع انضمام الأجهزة أو تسجيل الدخول.","أدوار السيرفرات الشائعة: File Server (مشاركة الملفات وShadow Copies)، Print Server، DHCP Server، وRDS/Application Servers مع مراقبة CPU/RAM/Disk وBackup."]},
   {h:"إدارة التذاكر وITIL",l:["التمييز بين Incident (عطل مفاجئ) وService Request (طلب خدمة مثل برنامج أو صلاحية).","تحديد الأولوية بناءً على التأثير على العمل وعدد المتضررين.","الالتزام باتفاقية مستوى الخدمة (SLA) والتصعيد الواضح للفرق المتخصصة."]},
   {h:"إدارة الأصول والتواصل",l:["ربط كل جهاز برقم تسلسلي وAsset Tag ومواصفات ومستخدم حالي وحالة الضمان.","تواصل هادئ وواضح مع المستخدم وتجنب المصطلحات المبهمة دون شرح.","أخذ موافقة صريحة قبل أي فورمات أو حذف بيانات أو إعادة تشغيل قسرية."]}
  ]}
@@ -427,19 +427,29 @@ var SUPABASE_URL = "https://usmlabdizlxamijxnudr.supabase.co";
 var SUPABASE_ANON_KEY = "sb_publishable_WX6ru32Za1xgRsPcWENjqA_CBgt92KV";
 
 function shuffle(a){a=a.slice();for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1));var t=a[k];a[k]=a[j];a[j]=t}return a}
-function qs(mid){return Q.filter(function(x){return x[0]===mid})}
+function normalizeModId(id){
+  var v = String(id || "").replace(/^#/, "").trim().toLowerCase();
+  if (v === "windows" || v === "win") return "m5";
+  if (v === "ad" || v === "servers") return "m8";
+  return v;
+}
+function qs(mid){
+  var key = normalizeModId(mid);
+  return Q.filter(function(x){return normalizeModId(x[0])===key});
+}
 function isTrueFalse(q){
   var opts = (q && q[4]) || [];
   return opts.length === 2 && opts.indexOf("صح") !== -1 && opts.indexOf("غلط") !== -1;
 }
 function pickQuestions(mid, count, level){
-  var pool = qs(mid);
+  var key = normalizeModId(mid);
+  var pool = qs(key);
   if (level && level !== "all") {
     var lv = parseInt(level, 10);
     var exact = pool.filter(function(x){ return x[2] === lv; });
     if (exact.length >= 1) pool = exact;
   }
-  var histKey = "acad_q_hist_" + mid + "_" + (level || "all");
+  var histKey = "acad_q_hist_" + key + "_" + (level || "all");
   var seen = [];
   try { seen = JSON.parse(localStorage.getItem(histKey) || "[]") || []; } catch (e) { seen = []; }
 
@@ -453,7 +463,10 @@ function pickQuestions(mid, count, level){
   } catch (e) {}
   return picked;
 }
-function mod(id){return MODS.filter(function(m){return m.id===id})[0]}
+function mod(id){
+  var key = normalizeModId(id);
+  return MODS.filter(function(m){return normalizeModId(m.id)===key})[0];
+}
 var LS={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}},del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
 function jp(s,d){try{var v=JSON.parse(s);return v==null?d:v}catch(e){return d}}
 
@@ -741,27 +754,30 @@ var Store={
 var Flow = {
   lessonUrl: function(mid){
     var m = mod(mid);
-    if (!m || !m.lesson) return "test.html#" + mid;
+    if (!m || !m.lesson) return "test.html#" + normalizeModId(mid);
     return m.lesson;
   },
   testUrl: function(mid){
-    return "test.html#" + mid;
+    return "test.html#" + normalizeModId(mid);
   },
   nextModuleId: function(mid){
-    var idx = MODS.findIndex(function(m){ return m.id === mid; });
+    var key = normalizeModId(mid);
+    var idx = MODS.findIndex(function(m){ return normalizeModId(m.id) === key; });
     return (idx >= 0 && idx + 1 < MODS.length) ? MODS[idx + 1].id : null;
   },
   markReadAndGoLab: function(mid, opts){
     opts = opts || {};
-    Store.update(function(s){ s.read[mid] = true; });
-    var target = Flow.lessonUrl(mid);
+    var key = normalizeModId(mid);
+    Store.update(function(s){ s.read[key] = true; });
+    var target = Flow.lessonUrl(key);
     if (opts.navigate !== false) location.href = target;
     return target;
   },
   completeLabAndGoTest: function(mid, opts){
     opts = opts || {};
-    Store.update(function(s){ s.done[mid] = true; });
-    var target = Flow.testUrl(mid);
+    var key = normalizeModId(mid);
+    Store.update(function(s){ s.done[key] = true; });
+    var target = Flow.testUrl(key);
     if (opts.delayMs) {
       return setTimeout(function(){ location.href = target; }, opts.delayMs);
     } else if (opts.navigate !== false) {
@@ -770,12 +786,13 @@ var Flow = {
     return target;
   },
   nextAfterTest: function(mid, passed){
-    if (!passed) return Flow.testUrl(mid);
-    var nextId = Flow.nextModuleId(mid);
+    var key = normalizeModId(mid);
+    if (!passed) return Flow.testUrl(key);
+    var nextId = Flow.nextModuleId(key);
     return nextId ? ("study.html#" + nextId) : "index.html";
   }
 };
 
 window.addEventListener("pagehide",function(){if(pushT){clearTimeout(pushT);pushT=null;Store.push()}});
-window.BANK={MODS:MODS,Q:Q,RANSOMWARE_CHECKLIST:RANSOMWARE_CHECKLIST,shuffle:shuffle,qs:qs,isTrueFalse:isTrueFalse,pickQuestions:pickQuestions,mod:mod,playBeepPattern:playBeepPattern,Store:Store,Auth:Auth,merge:merge,flow:Flow,SCEN:{},TICKETS:[],VERSION:"10.2-net-rj45"};
+window.BANK={MODS:MODS,Q:Q,RANSOMWARE_CHECKLIST:RANSOMWARE_CHECKLIST,shuffle:shuffle,qs:qs,isTrueFalse:isTrueFalse,pickQuestions:pickQuestions,mod:mod,normalizeModId:normalizeModId,playBeepPattern:playBeepPattern,Store:Store,Auth:Auth,merge:merge,flow:Flow,SCEN:{},TICKETS:[],VERSION:"10.2-net-rj45"};
 })();
