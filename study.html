@@ -79,7 +79,7 @@
 
   <div id="studySections"></div>
 
-  <div class="card" id="wirelessGuideCard">
+  <div class="card" id="wirelessGuideCard" style="display:none">
     <h2>دليل سريع: واجهات الراوتر والأكسيس بوينت وتحويل راوتر إلى AP</h2>
     <div class="mut">ملخص عملي للطلاب قبل دخول المعمل أو الاختبار، مع مخطط الربط الصحيح LAN إلى LAN.</div>
     <div class="media-box" id="apGuideDiagram"></div>
@@ -140,9 +140,9 @@
 <script>
 (function(){
   var B = window.BANK;
-  var mid = (location.hash || "#m5").replace("#", "").trim() || "m5";
+  var mid = (location.hash || "#m5").replace("#", "").trim().toLowerCase() || "m5";
   var m = (B && B.mod && (B.mod(mid) || B.mod("m5"))) || { id: mid, title: "وحدة " + mid.toUpperCase(), track: "net", study: [] };
-  mid = m.id || mid;
+  mid = String(m.id || mid).toLowerCase();
 
   var state = (B && B.Store && B.Store.get) ? B.Store.get() : {};
   var isRead = !!(state.read && state.read[mid]);
@@ -155,6 +155,15 @@
   document.getElementById("modTitle").textContent = m.title;
   document.getElementById("modPrereq").textContent = "المتطلب السابق: " + (m.prereq || "لا يوجد");
   document.getElementById("modOutcome").textContent = "المخرج المتوقع: " + (m.outcome || "");
+
+  var guideCard = document.getElementById("wirelessGuideCard");
+  var track = String(m.track || "").toLowerCase().trim();
+  var netTracks = ["net", "network", "networks", "networking"];
+  var netIds = ["m5", "m6", "m7", "m8", "m16"];
+  var isNetModule = netTracks.indexOf(track) !== -1 || netIds.indexOf(mid) !== -1;
+  if (guideCard) {
+    guideCard.style.display = isNetModule ? "" : "none";
+  }
 
   var labUrl = (B && B.flow) ? B.flow.lessonUrl(mid) : (m.lesson || ("test.html#" + mid));
   var testUrl = (B && B.flow) ? B.flow.testUrl(mid) : ("test.html#" + mid);
@@ -211,12 +220,12 @@
         '<rect width="760" height="175" rx="10" fill="#0b1220"/>' +
         '<rect x="25" y="42" width="215" height="90" rx="8" fill="#1e293b" stroke="#38bdf8"/>' +
         '<text x="132" y="76" fill="#7dd3fc" font-size="14" text-anchor="middle">الراوتر الرئيسي</text>' +
-        '<text x="132" y="102" fill="#e2e8f0" font-size="12" text-anchor="middle">LAN: 192.168.1.1 (DHCP ON)</text>' +
+        '<text x="132" y="102" fill="#e2e8f0" font-size="12" text-anchor="middle" direction="ltr">LAN: 192.168.1.1 (DHCP ON)</text>' +
         '<line x1="240" y1="87" x2="520" y2="87" stroke="#22c55e" stroke-width="3"/>' +
-        '<text x="380" y="72" fill="#86efac" font-size="12" text-anchor="middle">كابل LAN → LAN</text>' +
+        '<text x="380" y="72" fill="#86efac" font-size="12" text-anchor="middle" direction="ltr">LAN → LAN</text>' +
         '<rect x="520" y="42" width="215" height="90" rx="8" fill="#1e293b" stroke="#f59e0b"/>' +
-        '<text x="627" y="76" fill="#fde68a" font-size="14" text-anchor="middle">راوتر محوّل لـ AP</text>' +
-        '<text x="627" y="102" fill="#e2e8f0" font-size="12" text-anchor="middle">LAN: 192.168.1.2 (DHCP OFF)</text>' +
+        '<text x="627" y="76" fill="#fde68a" font-size="14" text-anchor="middle" direction="ltr">AP Mode (Router)</text>' +
+        '<text x="627" y="102" fill="#e2e8f0" font-size="12" text-anchor="middle" direction="ltr">LAN: 192.168.1.2 (DHCP OFF)</text>' +
       '</svg>';
     }
     if (kind === "routers_cisco") {
@@ -230,8 +239,10 @@
     return "";
   }
 
-  document.getElementById("apGuideDiagram").innerHTML =
-    svgDiagram("ap_mode") + '<div class="media-cap">ربط LAN إلى LAN مع إطفاء DHCP في الراوتر المحوّل إلى Access Point.</div>';
+  if (isNetModule) {
+    document.getElementById("apGuideDiagram").innerHTML =
+      svgDiagram("ap_mode") + '<div class="media-cap">ربط LAN إلى LAN مع إطفاء DHCP في الراوتر المحوّل إلى Access Point.</div>';
+  }
 
   function resolveSectionMedia(sec){
     var h = (sec.h || "").toLowerCase();
