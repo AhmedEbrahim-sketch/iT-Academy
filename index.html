@@ -247,7 +247,19 @@
   if (!me) return;
 
   var isManager = me.role === "manager";
-  var mods = Array.isArray(B.MODS) ? B.MODS : [];
+  var rawMods = Array.isArray(B.MODS) ? B.MODS : [];
+  var mods = (function(list){
+    var seen = Object.create(null);
+    var out = [];
+    list.forEach(function(m){
+      var raw = (m && m.id) || "";
+      var id = (typeof B.normalizeModId === "function") ? String(B.normalizeModId(raw) || raw).trim().toLowerCase() : String(raw).trim().toLowerCase();
+      if (!id || seen[id]) return;
+      seen[id] = true;
+      out.push(m);
+    });
+    return out;
+  })(rawMods);
   var stData = (B.Store && typeof B.Store.get === "function") ? (B.Store.get() || {}) : {};
   var userData = Object.assign({}, (me && me.data) || {}, stData || {});
   var readMap = userData.read || {};
@@ -441,6 +453,13 @@
     if (mid === "m5" || mid === "m6") return "os";
     return "hw";
   }
+  function cleanModTitle(m){
+    var raw = String((m && m.title) || (m && m.id) || "").trim();
+    return raw
+      .replace(/^(?:وحدة|درس|م(?:وديل)?)\s*\d+\s*[-–—:•·.]*\s*/i, "")
+      .replace(/^\d+\s*[.)-]+\s*/, "")
+      .trim() || String((m && m.id) || "");
+  }
   function getTrackIndex(m){
     var tr = getModTrack(m);
     var mid = safeModId(m);
@@ -509,7 +528,7 @@
     var lastId = safeModId({ id: getLastModId() });
     var targetMod = mods.find(function(m){ return safeModId(m) === lastId; }) || mods.find(function(m){ return getModStatus(m).key !== "passed"; }) || mods[0];
     var idx = getTrackIndex(targetMod);
-    resumeTitle.textContent = (idx ? (idx + ". ") : "") + (targetMod.title || targetMod.id);
+    resumeTitle.textContent = (idx ? (idx + ". ") : "") + cleanModTitle(targetMod);
     resumeDesc.textContent = "ابدأ أو تابع قراءة شرح الوحدة والمشروع قبل الحل.";
     resumeBtn.href = getStudyUrl(targetMod); resumeBtn.classList.remove("hide");
     resumeBtn.onclick = function(){ rememberLastMod(targetMod.id); };
@@ -536,7 +555,7 @@
     } else if (topWeak) {
       var m = topWeak.mod;
       var idx = getTrackIndex(m);
-      weaknessTitle.textContent = (idx ? (idx + ". ") : "") + (m.title || m.id);
+      weaknessTitle.textContent = (idx ? (idx + ". ") : "") + cleanModTitle(m);
       weaknessDesc.textContent = topWeak.score >= 0 ? "أفضل نتيجة: " + topWeak.score + "% · يُنصح بمراجعة الشرح أولاً." : "لم تكمل هذه الوحدة بعد · ابدأ بقراءة الشرح.";
       weaknessBtn.textContent = "مراجعة الشرح"; weaknessBtn.href = getStudyUrl(m);
       weaknessBtn.onclick = function(){ rememberLastMod(m.id); };
@@ -589,7 +608,7 @@
       var readOk = isModRead(m), labOk = isModLabDone(m), testOk = isModTestPassed(m);
 
       var card = document.createElement("div"); card.className = "card"; card.setAttribute("data-mod", mid);
-      var title = document.createElement("h3"); title.textContent = (tNum ? (tNum + ". ") : "") + (m.title || mid);
+      var title = document.createElement("h3"); title.textContent = (tNum ? (tNum + ". ") : "") + cleanModTitle(m);
       var desc = document.createElement("p"); desc.className = "sub"; desc.textContent = m.outcome || "الخطوة 1: ذاكر الشرح والمشروع ثم انتقل للتطبيق والأسئلة.";
       var meta = document.createElement("div"); meta.className = "mod-meta";
 
@@ -666,7 +685,7 @@
       var st = getModStatus(m), tNum = getTrackIndex(m), tr = getModTrack(m);
       var c = document.createElement("div"); c.className = "card";
       var h4 = document.createElement("h4");
-      h4.textContent = (tNum ? (tNum + ". ") : "") + (m.title || m.id);
+      h4.textContent = (tNum ? (tNum + ". ") : "") + cleanModTitle(m);
       var p = document.createElement("p");
       p.className = "sub";
       p.textContent = (TRACK_LABELS[tr] || tr) + " · الحالة: " + st.label + (typeof st.best === "number" ? " · أفضل درجة: " + st.best + "%" : "");
@@ -680,7 +699,7 @@
     interviewModSelect.innerHTML = ""; interviewCards.innerHTML = "";
     mods.forEach(function(m){
       var mid = safeModId(m), tNum = getTrackIndex(m), tr = getModTrack(m);
-      var label = (tNum ? (tNum + ". ") : "") + (m.title || mid) + " (" + (TRACK_LABELS[tr] || tr) + ")";
+      var label = (tNum ? (tNum + ". ") : "") + cleanModTitle(m) + " (" + (TRACK_LABELS[tr] || tr) + ")";
       var opt = document.createElement("option"); opt.value = mid; opt.textContent = label; interviewModSelect.appendChild(opt);
       var c = document.createElement("div"); c.className = "card";
       var title = document.createElement("h3"); title.textContent = label;

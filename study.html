@@ -143,8 +143,27 @@
     return "hw";
   }
 
+  function getUniqueMods(){
+    var list = Array.isArray(B.MODS) ? B.MODS : [];
+    var seen = Object.create(null);
+    var out = [];
+    list.forEach(function(item){
+      var id = normalizeId(item && item.id);
+      if (!id || seen[id]) return;
+      seen[id] = true;
+      out.push(item);
+    });
+    return out;
+  }
+  function cleanTitle(m, mid){
+    var raw = String((m && m.title) || mid || "").trim();
+    return raw
+      .replace(/^(?:وحدة|درس|م(?:وديل)?)\s*\d+\s*[-–—:•·.]*\s*/i, "")
+      .replace(/^\d+\s*[.)-]+\s*/, "")
+      .trim() || String(mid || "").toUpperCase();
+  }
   function getTrackNumber(m, mid){
-    var mods = Array.isArray(B.MODS) ? B.MODS : [];
+    var mods = getUniqueMods();
     var track = inferTrack(m, mid);
     var sameTrack = mods.filter(function(item){
       var id = normalizeId(item && item.id);
@@ -305,6 +324,10 @@
     m = m || { id: rawMid || "m5", title: "وحدة " + (rawMid || "m5").toUpperCase(), track: "os", study: [] };
     var mid = normalizeId(m.id || rawMid || "m5");
     currentMid = mid;
+    var hashNow = (location.hash || "").replace("#", "").trim().toLowerCase();
+    if (hashNow && hashNow !== mid && typeof history !== "undefined" && typeof history.replaceState === "function") {
+      try { history.replaceState(null, "", "#" + encodeURIComponent(mid)); } catch (e) {}
+    }
 
     var track = inferTrack(m, mid);
     var trackNum = getTrackNumber(m, mid);
@@ -316,10 +339,11 @@
     var testRec = (state.tests && state.tests[mid]) || {};
     var isPassed = !!testRec.passed;
 
-    document.title = (m.title || "الوحدة") + " — قراءة الدرس";
+    var displayTitle = cleanTitle(m, mid);
+    document.title = displayTitle + " — قراءة الدرس";
     document.getElementById("modMeta").textContent =
       (trackNum ? ("درس " + trackNum + " • ") : "") + "المسار: " + trackLabel + " (" + mid.toUpperCase() + ")";
-    document.getElementById("modTitle").textContent = m.title || mid.toUpperCase();
+    document.getElementById("modTitle").textContent = displayTitle;
     document.getElementById("modPrereq").textContent = "المتطلب السابق: " + (m.prereq || "لا يوجد");
     document.getElementById("modOutcome").textContent = "المخرج المتوقع: " + (m.outcome || "");
 
