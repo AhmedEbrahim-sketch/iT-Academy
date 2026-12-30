@@ -140,42 +140,8 @@
 <script>
 (function(){
   var B = window.BANK;
-  var mid = (location.hash || "#m5").replace("#", "").trim().toLowerCase() || "m5";
-  var m = (B && B.mod && (B.mod(mid) || B.mod("m5"))) || { id: mid, title: "وحدة " + mid.toUpperCase(), track: "net", study: [] };
-  mid = String(m.id || mid).toLowerCase();
-
-  var state = (B && B.Store && B.Store.get) ? B.Store.get() : {};
-  var isRead = !!(state.read && state.read[mid]);
-  var isLabDone = !!(state.done && state.done[mid]);
-  var testRec = (state.tests && state.tests[mid]) || {};
-  var isPassed = !!testRec.passed;
-
-  document.title = m.title + " — قراءة الدرس";
-  document.getElementById("modMeta").textContent = "الوحدة " + mid.toUpperCase() + " • المسار: " + (m.track || "IT").toUpperCase();
-  document.getElementById("modTitle").textContent = m.title;
-  document.getElementById("modPrereq").textContent = "المتطلب السابق: " + (m.prereq || "لا يوجد");
-  document.getElementById("modOutcome").textContent = "المخرج المتوقع: " + (m.outcome || "");
-
-  var guideCard = document.getElementById("wirelessGuideCard");
-  var track = String(m.track || "").toLowerCase().trim();
-  var netTracks = ["net", "network", "networks", "networking"];
-  var netIds = ["m5", "m6", "m7", "m8", "m16"];
-  var isNetModule = netTracks.indexOf(track) !== -1 || netIds.indexOf(mid) !== -1;
-  if (guideCard) {
-    guideCard.style.display = isNetModule ? "" : "none";
-  }
-
-  var labUrl = (B && B.flow) ? B.flow.lessonUrl(mid) : (m.lesson || ("test.html#" + mid));
-  var testUrl = (B && B.flow) ? B.flow.testUrl(mid) : ("test.html#" + mid);
-  document.getElementById("labLink").href = labUrl;
-  document.getElementById("testLink").href = testUrl;
-  document.getElementById("directTestBtn").href = testUrl;
-
-  document.getElementById("flowBar").innerHTML = [
-    '<span class="step-pill ' + (isRead ? "done" : "cur") + '">1. قراءة الدرس ' + (isRead ? "✓" : "") + '</span>',
-    '<span class="step-pill ' + (isLabDone ? "done" : (isRead ? "cur" : "")) + '">2. المعمل التفاعلي ' + (isLabDone ? "✓" : "") + '</span>',
-    '<span class="step-pill ' + (isPassed ? "done" : (isLabDone ? "cur" : "")) + '">3. اختبار الوحدة ' + (isPassed ? "✓" : "") + '</span>'
-  ].join("");
+  // أرقام الوحدات التي يظهر فيها كارت دليل الراوتر والأكسيس بوينت فقط
+  var WIRELESS_GUIDE_IDS = ["m5", "m7", "m16"];
 
   function svgDiagram(kind){
     if (kind === "apipa") {
@@ -239,11 +205,6 @@
     return "";
   }
 
-  if (isNetModule) {
-    document.getElementById("apGuideDiagram").innerHTML =
-      svgDiagram("ap_mode") + '<div class="media-cap">ربط LAN إلى LAN مع إطفاء DHCP في الراوتر المحوّل إلى Access Point.</div>';
-  }
-
   function resolveSectionMedia(sec){
     var h = (sec.h || "").toLowerCase();
     var cap = sec.cap || "";
@@ -279,48 +240,97 @@
     return "";
   }
 
-  var secBox = document.getElementById("studySections");
-  secBox.innerHTML = (m.study || []).map(function(sec){
-    var body = sec.p ? "<p>" + sec.p + "</p>" : "";
-    if (sec.l && sec.l.length) {
-      body += "<ul>" + sec.l.map(function(item){ return "<li>" + item + "</li>"; }).join("") + "</ul>";
+  var currentMid = "m5";
+  var currentLabUrl = "test.html#m5";
+
+  function render(){
+    var mid = (location.hash || "#m5").replace("#", "").trim().toLowerCase() || "m5";
+    var m = (B && B.mod && (B.mod(mid) || B.mod("m5"))) || { id: mid, title: "وحدة " + mid.toUpperCase(), track: "IT", study: [] };
+    mid = String(m.id || mid).toLowerCase();
+    currentMid = mid;
+
+    var state = (B && B.Store && B.Store.get) ? B.Store.get() : {};
+    var isRead = !!(state.read && state.read[mid]);
+    var isLabDone = !!(state.done && state.done[mid]);
+    var testRec = (state.tests && state.tests[mid]) || {};
+    var isPassed = !!testRec.passed;
+
+    document.title = m.title + " — قراءة الدرس";
+    document.getElementById("modMeta").textContent = "الوحدة " + mid.toUpperCase() + " • المسار: " + (m.track || "IT").toUpperCase();
+    document.getElementById("modTitle").textContent = m.title;
+    document.getElementById("modPrereq").textContent = "المتطلب السابق: " + (m.prereq || "لا يوجد");
+    document.getElementById("modOutcome").textContent = "المخرج المتوقع: " + (m.outcome || "");
+
+    // إخفاء كارت دليل الراوتر في كل الدروس وإظهاره فقط للوحدات المحددة
+    var guideCard = document.getElementById("wirelessGuideCard");
+    var showWirelessGuide = WIRELESS_GUIDE_IDS.indexOf(mid) !== -1;
+    if (guideCard) {
+      guideCard.style.setProperty("display", showWirelessGuide ? "block" : "none", "important");
+      if (showWirelessGuide) {
+        document.getElementById("apGuideDiagram").innerHTML =
+          svgDiagram("ap_mode") + '<div class="media-cap">ربط LAN إلى LAN مع إطفاء DHCP في الراوتر المحوّل إلى Access Point.</div>';
+      }
     }
-    body += resolveSectionMedia(sec);
-    return '<div class="card"><h2>' + sec.h + '</h2>' + body + '</div>';
-  }).join("");
 
-  document.getElementById("trapsBox").innerHTML = (m.traps || []).map(function(t){
-    return '<div class="trap">' + t + '</div>';
-  }).join("") || '<div class="mut">لا توجد ملاحظات إضافية.</div>';
+    var labUrl = (B && B.flow) ? B.flow.lessonUrl(mid) : (m.lesson || ("test.html#" + mid));
+    var testUrl = (B && B.flow) ? B.flow.testUrl(mid) : ("test.html#" + mid);
+    currentLabUrl = labUrl;
+    document.getElementById("labLink").href = labUrl;
+    document.getElementById("testLink").href = testUrl;
+    document.getElementById("directTestBtn").href = testUrl;
 
-  document.getElementById("cheatBox").innerHTML = (m.cheatsheet || []).map(function(c){
-    return '<span class="chip">' + c + '</span>';
-  }).join("") || '<div class="mut">لا توجد اختصارات.</div>';
+    document.getElementById("flowBar").innerHTML = [
+      '<span class="step-pill ' + (isRead ? "done" : "cur") + '">1. قراءة الدرس ' + (isRead ? "✓" : "") + '</span>',
+      '<span class="step-pill ' + (isLabDone ? "done" : (isRead ? "cur" : "")) + '">2. المعمل التفاعلي ' + (isLabDone ? "✓" : "") + '</span>',
+      '<span class="step-pill ' + (isPassed ? "done" : (isLabDone ? "cur" : "")) + '">3. اختبار الوحدة ' + (isPassed ? "✓" : "") + '</span>'
+    ].join("");
 
-  if (m.project) {
-    document.getElementById("projTitle").textContent = m.project.title;
-    document.getElementById("projBrief").textContent = m.project.brief;
-    document.getElementById("projSteps").innerHTML = (m.project.steps || []).map(function(s){
-      return "<li>" + s + "</li>";
+    var secBox = document.getElementById("studySections");
+    secBox.innerHTML = (m.study || []).map(function(sec){
+      var body = sec.p ? "<p>" + sec.p + "</p>" : "";
+      if (sec.l && sec.l.length) {
+        body += "<ul>" + sec.l.map(function(item){ return "<li>" + item + "</li>"; }).join("") + "</ul>";
+      }
+      body += resolveSectionMedia(sec);
+      return '<div class="card"><h2>' + sec.h + '</h2>' + body + '</div>';
     }).join("");
+
+    document.getElementById("trapsBox").innerHTML = (m.traps || []).map(function(t){
+      return '<div class="trap">' + t + '</div>';
+    }).join("") || '<div class="mut">لا توجد ملاحظات إضافية.</div>';
+
+    document.getElementById("cheatBox").innerHTML = (m.cheatsheet || []).map(function(c){
+      return '<span class="chip">' + c + '</span>';
+    }).join("") || '<div class="mut">لا توجد اختصارات.</div>';
+
+    if (m.project) {
+      document.getElementById("projTitle").textContent = m.project.title;
+      document.getElementById("projBrief").textContent = m.project.brief;
+      document.getElementById("projSteps").innerHTML = (m.project.steps || []).map(function(s){
+        return "<li>" + s + "</li>";
+      }).join("");
+    }
+
+    var finishBtn = document.getElementById("finishStudyBtn");
+    var hasDedicatedLab = m.lesson && m.lesson.indexOf("test.html") === -1;
+    finishBtn.textContent = hasDedicatedLab
+      ? "إتمام القراءة والانتقال التلقائي للمعمل ←"
+      : "إتمام القراءة والانتقال لاختبار الوحدة ←";
   }
 
-  var finishBtn = document.getElementById("finishStudyBtn");
-  var hasDedicatedLab = m.lesson && m.lesson.indexOf("test.html") === -1;
-  finishBtn.textContent = hasDedicatedLab
-    ? "إتمام القراءة والانتقال التلقائي للمعمل ←"
-    : "إتمام القراءة والانتقال لاختبار الوحدة ←";
-
-  finishBtn.addEventListener("click", function(){
+  document.getElementById("finishStudyBtn").addEventListener("click", function(){
     if (B && B.flow && typeof B.flow.markReadAndGoLab === "function") {
-      B.flow.markReadAndGoLab(mid);
+      B.flow.markReadAndGoLab(currentMid);
     } else if (B && B.Store && typeof B.Store.update === "function") {
-      B.Store.update(function(s){ s.read = s.read || {}; s.read[mid] = true; });
-      location.href = labUrl;
+      B.Store.update(function(s){ s.read = s.read || {}; s.read[currentMid] = true; });
+      location.href = currentLabUrl;
     } else {
-      location.href = labUrl;
+      location.href = currentLabUrl;
     }
   });
+
+  window.addEventListener("hashchange", render);
+  render();
 })();
 </script>
 </body>
