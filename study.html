@@ -7,14 +7,15 @@
 <style>
   :root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#f1f5f9;--mut:#94a3b8;--acc:#38bdf8;--ok:#22c55e;--warn:#f59e0b}
   *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
+  html,body{max-width:100%;overflow-x:hidden}
   body{margin:0;background:var(--bg);color:var(--txt);padding:20px;line-height:1.7}
-  .wrap{max-width:960px;margin:auto}
+  .wrap{max-width:960px;margin:auto;min-width:0}
   .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
   .nav{display:flex;gap:8px;flex-wrap:wrap}
   .btn{padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);text-decoration:none;cursor:pointer;font-weight:bold;font-size:14px}
   .btn.pri{background:var(--acc);color:#0f172a;border-color:var(--acc)}
   .btn.ok{background:var(--ok);color:#052e16;border-color:var(--ok)}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px;min-width:0;max-width:100%}
   h1{margin:0 0 6px;font-size:24px;color:var(--acc)}
   .mut{color:var(--mut);font-size:14px}
   .flow-bar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
@@ -29,7 +30,7 @@
   .trap{border-right:4px solid var(--warn);background:#0f172a;padding:10px 14px;border-radius:8px;margin-bottom:8px;font-size:14px}
   .chip{display:inline-block;background:#0f172a;border:1px solid var(--line);padding:5px 10px;border-radius:8px;margin:3px;font-size:13px}
   .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
-  .media-box{margin:12px 0;background:#020617;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+  .media-box{margin:12px 0;background:#020617;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;overflow-x:auto}
   .media-box svg,.media-box img{max-width:100%;height:auto;border-radius:8px;display:block;margin:0 auto}
   .media-cap{font-size:13px;color:var(--mut);margin-top:8px}
   .apipa-card{background:#0b1220;border:1px solid var(--line);border-radius:10px;padding:14px 16px;text-align:right;direction:rtl}
@@ -44,9 +45,9 @@
   .apipa-fix-title{color:#fde68a;font-size:14px;font-weight:bold;margin-bottom:4px}
   .apipa-fix-txt{color:#e2e8f0;font-size:12px;line-height:1.5}
   @media(max-width:720px){.apipa-grid{grid-template-columns:1fr}}
-  details.guide{margin-top:12px;background:#0f172a;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  details.guide{margin-top:12px;background:#0f172a;border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0;max-width:100%}
   details.guide summary{cursor:pointer;font-weight:bold;color:var(--acc)}
-  .tbl{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+  .tbl{display:block;overflow-x:auto;max-width:100%;width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
   .tbl th,.tbl td{border:1px solid var(--line);padding:8px;text-align:right;vertical-align:top}
   .tbl th{background:#0f172a;color:#7dd3fc}
   .foot{text-align:center;margin-top:20px;font-size:12px;color:var(--mut)}
@@ -140,7 +141,7 @@
 (function(){
   var B = window.BANK;
   var mid = (location.hash || "#m5").replace("#", "").trim() || "m5";
-  var m = (B && B.mod && B.mod(mid)) || (B && B.mod && B.mod("m5")) || { id: mid, title: "وحدة تدريبية", track: "net", study: [] };
+  var m = (B && B.mod && (B.mod(mid) || B.mod("m5"))) || { id: mid, title: "وحدة " + mid.toUpperCase(), track: "net", study: [] };
   mid = m.id || mid;
 
   var state = (B && B.Store && B.Store.get) ? B.Store.get() : {};
@@ -256,7 +257,7 @@
     if (sec.img) {
       var fallbackSvg = kind ? svgDiagram(kind) : "";
       return '<figure class="media-box">' +
-        '<img src="' + sec.img + '" alt="' + (cap || sec.h) + '" onerror="this.style.display='none';var n=this.nextElementSibling;if(n)n.style.display='block';">' +
+        '<img src="' + sec.img + '" alt="' + (cap || sec.h) + '" onerror="this.style.display=\'none\';var n=this.nextElementSibling;if(n)n.style.display=\'block\';">' +
         '<div style="display:none">' + fallbackSvg + '</div>' +
         (cap ? '<figcaption class="media-cap">' + cap + '</figcaption>' : '') +
       '</figure>';
