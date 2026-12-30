@@ -79,37 +79,8 @@
 
   <div id="studySections"></div>
 
-  <div class="card" id="wirelessGuideCard" style="display:none">
-    <h2>دليل سريع: واجهات الراوتر والأكسيس بوينت وتحويل راوتر إلى AP</h2>
-    <div class="mut">ملخص عملي للطلاب قبل دخول المعمل أو الاختبار، مع مخطط الربط الصحيح LAN إلى LAN.</div>
-    <div class="media-box" id="apGuideDiagram"></div>
-
-    <details class="guide" open>
-      <summary>1. مقارنة واجهات (Interfaces) الراوتر والأكسيس بوينت</summary>
-      <table class="tbl">
-        <thead>
-          <tr><th>المنفذ / الواجهة</th><th>الراوتر (Router)</th><th>أكسيس بوينت (AP)</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>WAN / Internet</td><td>دخول المزود (Fiber ONT / DSL / كابل)</td><td>نادراً؛ بعض الأجهزة تدعم AP Mode</td></tr>
-          <tr><td>LAN / PoE In</td><td>توصيل السويتش والأجهزة الداخلية</td><td>بيانات + طاقة (802.3af/at/bt) بكابل واحد</td></tr>
-          <tr><td>Uplink / Trunk</td><td>ربط مع Core/Distribution</td><td>تمرير أكثر من VLAN إلى السويتش</td></tr>
-          <tr><td>Radios</td><td>بث منزلي مدمج (2.4 / 5 / 6 GHz)</td><td>تغطية عالية + Roaming وإدارة مركزية</td></tr>
-        </tbody>
-      </table>
-    </details>
-
-    <details class="guide">
-      <summary>2. خطوات تحويل راوتر قديم إلى Access Point (بدون تعارض IP)</summary>
-      <ol>
-        <li>افصل الراوتر القديم عن الشبكة الرئيسية، وادخل على لوحته (أو اعمل Reset لو الإعدادات قديمة).</li>
-        <li>أعطِ LAN للراوتر القديم IP ثابت داخل نفس الشبكة لكن خارج توزيع DHCP الرئيسي (مثال: الرئيسي <code>192.168.1.1</code> والـ AP <code>192.168.1.2</code>).</li>
-        <li>عطّل <b>DHCP Server</b> في الراوتر القديم تماماً.</li>
-        <li>اضبط اسم الواي فاي وتشفير <b>WPA2/WPA3</b> وثبّت قنوات مناسبة.</li>
-        <li>وصّل كابل Ethernet من <b>LAN</b> في الرئيسي إلى <b>LAN</b> في الراوتر المحوّل (تجنب WAN في الوضع الكلاسيكي).</li>
-      </ol>
-    </details>
-  </div>
+  <!-- مكان مخصص يُملأ فقط داخل وحدات الشبكات -->
+  <div id="networkGuideSlot"></div>
 
   <div class="grid2">
     <div class="card">
@@ -140,8 +111,8 @@
 <script>
 (function(){
   var B = window.BANK;
-  // أرقام الوحدات التي يظهر فيها كارت دليل الراوتر والأكسيس بوينت فقط
-  var WIRELESS_GUIDE_IDS = ["m5", "m7", "m16"];
+  // حدد هنا أرقام وحدات الشبكات فقط (مثلاً ["m5", "m7", "m16"])
+  var NETWORK_MODULES = ["m5", "m7", "m16"];
 
   function svgDiagram(kind){
     if (kind === "apipa") {
@@ -205,6 +176,38 @@
     return "";
   }
 
+  function buildNetworkGuideHtml(){
+    return '<div class="card" id="wirelessGuideCard">' +
+      '<h2>دليل سريع: واجهات الراوتر والأكسيس بوينت وتحويل راوتر إلى AP</h2>' +
+      '<div class="mut">ملخص عملي للطلاب قبل دخول المعمل أو الاختبار، مع مخطط الربط الصحيح LAN إلى LAN.</div>' +
+      '<div class="media-box" id="apGuideDiagram">' + svgDiagram("ap_mode") +
+        '<div class="media-cap">ربط LAN إلى LAN مع إطفاء DHCP في الراوتر المحوّل إلى Access Point.</div>' +
+      '</div>' +
+      '<details class="guide" open>' +
+        '<summary>1. مقارنة واجهات (Interfaces) الراوتر والأكسيس بوينت</summary>' +
+        '<table class="tbl">' +
+          '<thead><tr><th>المنفذ / الواجهة</th><th>الراوتر (Router)</th><th>أكسيس بوينت (AP)</th></tr></thead>' +
+          '<tbody>' +
+            '<tr><td>WAN / Internet</td><td>دخول المزود (Fiber ONT / DSL / كابل)</td><td>نادراً؛ بعض الأجهزة تدعم AP Mode</td></tr>' +
+            '<tr><td>LAN / PoE In</td><td>توصيل السويتش والأجهزة الداخلية</td><td>بيانات + طاقة (802.3af/at/bt) بكابل واحد</td></tr>' +
+            '<tr><td>Uplink / Trunk</td><td>ربط مع Core/Distribution</td><td>تمرير أكثر من VLAN إلى السويتش</td></tr>' +
+            '<tr><td>Radios</td><td>بث منزلي مدمج (2.4 / 5 / 6 GHz)</td><td>تغطية عالية + Roaming وإدارة مركزية</td></tr>' +
+          '</tbody>' +
+        '</table>' +
+      '</details>' +
+      '<details class="guide">' +
+        '<summary>2. خطوات تحويل راوتر قديم إلى Access Point (بدون تعارض IP)</summary>' +
+        '<ol>' +
+          '<li>افصل الراوتر القديم عن الشبكة الرئيسية، وادخل على لوحته (أو اعمل Reset لو الإعدادات قديمة).</li>' +
+          '<li>أعطِ LAN للراوتر القديم IP ثابت داخل نفس الشبكة لكن خارج توزيع DHCP الرئيسي (مثال: الرئيسي <code>192.168.1.1</code> والـ AP <code>192.168.1.2</code>).</li>' +
+          '<li>عطّل <b>DHCP Server</b> في الراوتر القديم تماماً.</li>' +
+          '<li>اضبط اسم الواي فاي وتشفير <b>WPA2/WPA3</b> وثبّت قنوات مناسبة.</li>' +
+          '<li>وصّل كابل Ethernet من <b>LAN</b> في الرئيسي إلى <b>LAN</b> في الراوتر المحوّل (تجنب WAN في الوضع الكلاسيكي).</li>' +
+        '</ol>' +
+      '</details>' +
+    '</div>';
+  }
+
   function resolveSectionMedia(sec){
     var h = (sec.h || "").toLowerCase();
     var cap = sec.cap || "";
@@ -244,9 +247,11 @@
   var currentLabUrl = "test.html#m5";
 
   function render(){
-    var mid = (location.hash || "#m5").replace("#", "").trim().toLowerCase() || "m5";
-    var m = (B && B.mod && (B.mod(mid) || B.mod("m5"))) || { id: mid, title: "وحدة " + mid.toUpperCase(), track: "IT", study: [] };
-    mid = String(m.id || mid).toLowerCase();
+    var rawMid = (location.hash || "").replace("#", "").trim().toLowerCase();
+    var m = (B && B.mod && rawMid) ? B.mod(rawMid) : null;
+    if (!m && B && B.mod) m = B.mod("m5");
+    m = m || { id: rawMid || "m5", title: "وحدة " + (rawMid || "m5").toUpperCase(), track: "IT", study: [] };
+    var mid = String(m.id || rawMid || "m5").toLowerCase();
     currentMid = mid;
 
     var state = (B && B.Store && B.Store.get) ? B.Store.get() : {};
@@ -261,15 +266,11 @@
     document.getElementById("modPrereq").textContent = "المتطلب السابق: " + (m.prereq || "لا يوجد");
     document.getElementById("modOutcome").textContent = "المخرج المتوقع: " + (m.outcome || "");
 
-    // إخفاء كارت دليل الراوتر في كل الدروس وإظهاره فقط للوحدات المحددة
-    var guideCard = document.getElementById("wirelessGuideCard");
-    var showWirelessGuide = WIRELESS_GUIDE_IDS.indexOf(mid) !== -1;
-    if (guideCard) {
-      guideCard.style.setProperty("display", showWirelessGuide ? "block" : "none", "important");
-      if (showWirelessGuide) {
-        document.getElementById("apGuideDiagram").innerHTML =
-          svgDiagram("ap_mode") + '<div class="media-cap">ربط LAN إلى LAN مع إطفاء DHCP في الراوتر المحوّل إلى Access Point.</div>';
-      }
+    // مسح الكارت من كل الدروس وإدراجه فقط داخل وحدات الشبكات المحددة
+    var slot = document.getElementById("networkGuideSlot");
+    var isNetworkLesson = NETWORK_MODULES.indexOf(mid) !== -1;
+    if (slot) {
+      slot.innerHTML = isNetworkLesson ? buildNetworkGuideHtml() : "";
     }
 
     var labUrl = (B && B.flow) ? B.flow.lessonUrl(mid) : (m.lesson || ("test.html#" + mid));
