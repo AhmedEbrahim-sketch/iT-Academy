@@ -110,9 +110,49 @@
 
 <script>
 (function(){
-  var B = window.BANK;
-  // تم إزالة m5 لأنها وحدة ويندوز — أبقِ هنا أرقام وحدات الشبكات الفعلية فقط
+  var B = window.BANK || {};
+  // قصر بطاقة الشبكات على المسار الشبكي فقط (net) أو الوحدات المحددة صراحةً (بدون m5)
   var NETWORK_MODULES = ["m7", "m16"];
+  var TRACK_LABELS = { hw: "الهاردوير", os: "الأنظمة والسوفت", net: "الشبكات", sys: "الدعم الفني والإدارة" };
+
+  function esc(v){
+    return String(v == null ? "" : v)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function safeUrl(u){
+    var s = String(u || "").trim();
+    if (!s || /^(javascript|data|vbscript):/i.test(s)) return "";
+    return s;
+  }
+
+  function normalizeId(raw){
+    var s = String(raw || "").trim().toLowerCase();
+    if (typeof B.normalizeModId === "function") return String(B.normalizeModId(s) || s).toLowerCase();
+    return s;
+  }
+
+  function inferTrack(m, mid){
+    if (m && m.track) return String(m.track).toLowerCase();
+    if (mid === "m7" || mid === "m16") return "net";
+    if (mid === "m8") return "sys";
+    if (mid === "m5" || mid === "m6") return "os";
+    return "hw";
+  }
+
+  function getTrackNumber(m, mid){
+    var mods = Array.isArray(B.MODS) ? B.MODS : [];
+    var track = inferTrack(m, mid);
+    var sameTrack = mods.filter(function(item){
+      var id = normalizeId(item && item.id);
+      return inferTrack(item, id) === track;
+    });
+    var idx = sameTrack.findIndex(function(item){ return normalizeId(item && item.id) === mid; });
+    return idx >= 0 ? (idx + 1) : null;
+  }
 
   function svgDiagram(kind){
     if (kind === "apipa") {
@@ -209,8 +249,8 @@
   }
 
   function resolveSectionMedia(sec){
-    var h = (sec.h || "").toLowerCase();
-    var cap = sec.cap || "";
+    var h = String((sec && sec.h) || "").toLowerCase();
+    var cap = (sec && sec.cap) || "";
     var kind = "";
     if (h.indexOf("أكسيس") !== -1 || h.indexOf("access point") !== -1 || h.indexOf("تحويل") !== -1) {
       kind = "ap_mode";
@@ -229,16 +269,17 @@
       if (!cap) cap = "مقارنة الراوتر النحاسي والفايبر مع تسلسل أجيال Cisco ISR.";
     }
 
-    if (sec.img) {
+    var safeImg = safeUrl(sec && sec.img);
+    if (safeImg) {
       var fallbackSvg = kind ? svgDiagram(kind) : "";
       return '<figure class="media-box">' +
-        '<img src="' + sec.img + '" alt="' + (cap || sec.h) + '" onerror="this.style.display=\'none\';var n=this.nextElementSibling;if(n)n.style.display=\'block\';">' +
-        '<div style="display:none">' + fallbackSvg + '</div>' +
-        (cap ? '<figcaption class="media-cap">' + cap + '</figcaption>' : '') +
+        '<img src="' + esc(safeImg) + '" alt="' + esc(cap || sec.h || "مخطط") + '" data-fallback="1">' +
+        '<div class="js-fallback" style="display:none">' + fallbackSvg + '</div>' +
+        (cap ? '<figcaption class="media-cap">' + esc(cap) + '</figcaption>' : '') +
       '</figure>';
     }
     if (kind) {
-      return '<figure class="media-box">' + svgDiagram(kind) + '<figcaption class="media-cap">' + cap + '</figcaption></figure>';
+      return '<figure class="media-box">' + svgDiagram(kind) + '<figcaption class="media-cap">' + esc(cap) + '</figcaption></figure>';
     }
     return "";
   }
@@ -246,35 +287,51 @@
   var currentMid = "m5";
   var currentLabUrl = "test.html#m5";
 
+  function bindImageFallbacks(container){
+    if (!container) return;
+    container.querySelectorAll('img[data-fallback="1"]').forEach(function(img){
+      img.addEventListener("error", function(){
+        img.style.display = "none";
+        var fb = img.parentElement && img.parentElement.querySelector(".js-fallback");
+        if (fb) fb.style.display = "block";
+      }, { once: true });
+    });
+  }
+
   function render(){
-    var rawMid = (location.hash || "").replace("#", "").trim().toLowerCase();
-    var m = (B && B.mod && rawMid) ? B.mod(rawMid) : null;
-    if (!m && B && B.mod) m = B.mod("m5");
-    m = m || { id: rawMid || "m5", title: "وحدة " + (rawMid || "m5").toUpperCase(), track: "IT", study: [] };
-    var mid = String(m.id || rawMid || "m5").toLowerCase();
+    var rawMid = normalizeId((location.hash || "").replace("#", ""));
+    var m = (typeof B.mod === "function" && rawMid) ? B.mod(rawMid) : null;
+    if (!m && typeof B.mod === "function") m = B.mod("m5");
+    m = m || { id: rawMid || "m5", title: "وحدة " + (rawMid || "m5").toUpperCase(), track: "os", study: [] };
+    var mid = normalizeId(m.id || rawMid || "m5");
     currentMid = mid;
 
-    var state = (B && B.Store && B.Store.get) ? B.Store.get() : {};
+    var track = inferTrack(m, mid);
+    var trackNum = getTrackNumber(m, mid);
+    var trackLabel = TRACK_LABELS[track] || track.toUpperCase();
+
+    var state = (B.Store && typeof B.Store.get === "function") ? (B.Store.get() || {}) : {};
     var isRead = !!(state.read && state.read[mid]);
     var isLabDone = !!(state.done && state.done[mid]);
     var testRec = (state.tests && state.tests[mid]) || {};
     var isPassed = !!testRec.passed;
 
-    document.title = m.title + " — قراءة الدرس";
-    document.getElementById("modMeta").textContent = "الوحدة " + mid.toUpperCase() + " • المسار: " + (m.track || "IT").toUpperCase();
-    document.getElementById("modTitle").textContent = m.title;
+    document.title = (m.title || "الوحدة") + " — قراءة الدرس";
+    document.getElementById("modMeta").textContent =
+      (trackNum ? ("درس " + trackNum + " • ") : "") + "المسار: " + trackLabel + " (" + mid.toUpperCase() + ")";
+    document.getElementById("modTitle").textContent = m.title || mid.toUpperCase();
     document.getElementById("modPrereq").textContent = "المتطلب السابق: " + (m.prereq || "لا يوجد");
     document.getElementById("modOutcome").textContent = "المخرج المتوقع: " + (m.outcome || "");
 
-    // مسح الكارت من كل الدروس وإدراجه فقط داخل وحدات الشبكات المحددة
+    // مسح الكارت من كل الدروس وإدراجه فقط داخل وحدات الشبكات الفعلية
     var slot = document.getElementById("networkGuideSlot");
-    var isNetworkLesson = NETWORK_MODULES.indexOf(mid) !== -1;
+    var isNetworkLesson = track === "net" || NETWORK_MODULES.indexOf(mid) !== -1;
     if (slot) {
       slot.innerHTML = isNetworkLesson ? buildNetworkGuideHtml() : "";
     }
 
-    var labUrl = (B && B.flow) ? B.flow.lessonUrl(mid) : (m.lesson || ("test.html#" + mid));
-    var testUrl = (B && B.flow) ? B.flow.testUrl(mid) : ("test.html#" + mid);
+    var labUrl = safeUrl((B.flow && typeof B.flow.lessonUrl === "function") ? B.flow.lessonUrl(mid) : (m.lesson || ("test.html#" + mid))) || ("test.html#" + mid);
+    var testUrl = safeUrl((B.flow && typeof B.flow.testUrl === "function") ? B.flow.testUrl(mid) : ("test.html#" + mid)) || ("test.html#" + mid);
     currentLabUrl = labUrl;
     document.getElementById("labLink").href = labUrl;
     document.getElementById("testLink").href = testUrl;
@@ -287,42 +344,65 @@
     ].join("");
 
     var secBox = document.getElementById("studySections");
-    secBox.innerHTML = (m.study || []).map(function(sec){
-      var body = sec.p ? "<p>" + sec.p + "</p>" : "";
-      if (sec.l && sec.l.length) {
-        body += "<ul>" + sec.l.map(function(item){ return "<li>" + item + "</li>"; }).join("") + "</ul>";
+    secBox.innerHTML = (Array.isArray(m.study) ? m.study : []).map(function(sec){
+      var body = sec && sec.p ? "<p>" + esc(sec.p) + "</p>" : "";
+      if (sec && Array.isArray(sec.l) && sec.l.length) {
+        body += "<ul>" + sec.l.map(function(item){ return "<li>" + esc(item) + "</li>"; }).join("") + "</ul>";
       }
-      body += resolveSectionMedia(sec);
-      return '<div class="card"><h2>' + sec.h + '</h2>' + body + '</div>';
+      body += resolveSectionMedia(sec || {});
+      return '<div class="card"><h2>' + esc((sec && sec.h) || "") + '</h2>' + body + '</div>';
     }).join("");
+    bindImageFallbacks(secBox);
 
-    document.getElementById("trapsBox").innerHTML = (m.traps || []).map(function(t){
-      return '<div class="trap">' + t + '</div>';
-    }).join("") || '<div class="mut">لا توجد ملاحظات إضافية.</div>';
+    var trapsBox = document.getElementById("trapsBox");
+    trapsBox.innerHTML = "";
+    if (Array.isArray(m.traps) && m.traps.length) {
+      m.traps.forEach(function(t){
+        var div = document.createElement("div");
+        div.className = "trap";
+        div.textContent = t;
+        trapsBox.appendChild(div);
+      });
+    } else {
+      trapsBox.innerHTML = '<div class="mut">لا توجد ملاحظات إضافية.</div>';
+    }
 
-    document.getElementById("cheatBox").innerHTML = (m.cheatsheet || []).map(function(c){
-      return '<span class="chip">' + c + '</span>';
-    }).join("") || '<div class="mut">لا توجد اختصارات.</div>';
+    var cheatBox = document.getElementById("cheatBox");
+    cheatBox.innerHTML = "";
+    if (Array.isArray(m.cheatsheet) && m.cheatsheet.length) {
+      m.cheatsheet.forEach(function(c){
+        var span = document.createElement("span");
+        span.className = "chip";
+        span.textContent = c;
+        cheatBox.appendChild(span);
+      });
+    } else {
+      cheatBox.innerHTML = '<div class="mut">لا توجد اختصارات.</div>';
+    }
 
     if (m.project) {
-      document.getElementById("projTitle").textContent = m.project.title;
-      document.getElementById("projBrief").textContent = m.project.brief;
-      document.getElementById("projSteps").innerHTML = (m.project.steps || []).map(function(s){
-        return "<li>" + s + "</li>";
-      }).join("");
+      document.getElementById("projTitle").textContent = m.project.title || "المشروع العملي";
+      document.getElementById("projBrief").textContent = m.project.brief || "";
+      var projSteps = document.getElementById("projSteps");
+      projSteps.innerHTML = "";
+      (Array.isArray(m.project.steps) ? m.project.steps : []).forEach(function(s){
+        var li = document.createElement("li");
+        li.textContent = s;
+        projSteps.appendChild(li);
+      });
     }
 
     var finishBtn = document.getElementById("finishStudyBtn");
-    var hasDedicatedLab = m.lesson && m.lesson.indexOf("test.html") === -1;
+    var hasDedicatedLab = m.lesson && String(m.lesson).indexOf("test.html") === -1;
     finishBtn.textContent = hasDedicatedLab
       ? "إتمام القراءة والانتقال التلقائي للمعمل ←"
       : "إتمام القراءة والانتقال لاختبار الوحدة ←";
   }
 
   document.getElementById("finishStudyBtn").addEventListener("click", function(){
-    if (B && B.flow && typeof B.flow.markReadAndGoLab === "function") {
+    if (B.flow && typeof B.flow.markReadAndGoLab === "function") {
       B.flow.markReadAndGoLab(currentMid);
-    } else if (B && B.Store && typeof B.Store.update === "function") {
+    } else if (B.Store && typeof B.Store.update === "function") {
       B.Store.update(function(s){ s.read = s.read || {}; s.read[currentMid] = true; });
       location.href = currentLabUrl;
     } else {

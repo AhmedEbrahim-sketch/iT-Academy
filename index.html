@@ -248,7 +248,7 @@
 
   var isManager = me.role === "manager";
   var mods = Array.isArray(B.MODS) ? B.MODS : [];
-  var stData = (B.Store && typeof B.Store.get === "function") ? B.Store.get() : {};
+  var stData = (B.Store && typeof B.Store.get === "function") ? (B.Store.get() || {}) : {};
   var userData = Object.assign({}, (me && me.data) || {}, stData || {});
   var readMap = userData.read || {};
   var doneMap = userData.done || {};
@@ -355,7 +355,7 @@
       var found = PRESET_AVATARS.find(function(x){ return x.id === val.slice(7); });
       if (found) { avatarEl.innerHTML = found.svg; syncPresetActive(val); return; }
     }
-    if (val && (val.indexOf("data:image/") === 0 || val.indexOf("http") === 0)) {
+    if (val && (val.indexOf("data:image/") === 0 || /^https?:\/\//i.test(val))) {
       var img = document.createElement("img"); img.src = val; img.alt = me.name || "صورة الحساب";
       avatarEl.appendChild(img); syncPresetActive(""); return;
     }
@@ -390,6 +390,7 @@
 
     fileInput.addEventListener("change", function(){
       var f = fileInput.files && fileInput.files[0]; if (!f) return;
+      if (f.size > 2 * 1024 * 1024) { avatarMsg.textContent = "حجم الصورة كبير (الحد 2MB)"; return; }
       var fr = new FileReader();
       fr.onload = function(ev){
         var im = new Image();
@@ -430,21 +431,33 @@
 
   function safeModId(m){
     var raw = (m && m.id) || "";
-    return (typeof B.normalizeModId === "function") ? B.normalizeModId(raw) : String(raw).trim().toLowerCase();
+    return (typeof B.normalizeModId === "function") ? String(B.normalizeModId(raw) || raw).trim().toLowerCase() : String(raw).trim().toLowerCase();
   }
   function getModTrack(m){
-    if (m && m.track) return m.track;
+    if (m && m.track) return String(m.track).toLowerCase();
     var mid = safeModId(m);
     if (mid === "m8") return "sys";
-    if (mid === "m7") return "net";
+    if (mid === "m7" || mid === "m16") return "net";
     if (mid === "m5" || mid === "m6") return "os";
     return "hw";
   }
+  function getTrackIndex(m){
+    var tr = getModTrack(m);
+    var mid = safeModId(m);
+    var same = mods.filter(function(x){ return getModTrack(x) === tr; });
+    var idx = same.findIndex(function(x){ return safeModId(x) === mid; });
+    return idx >= 0 ? (idx + 1) : null;
+  }
   function getStudyUrl(m){ return "study.html#" + encodeURIComponent(safeModId(m)); }
+  function safeLocalUrl(u, fallback){
+    var s = String(u || "").trim();
+    if (!s || /^(javascript|data|vbscript):/i.test(s)) return fallback;
+    return s;
+  }
   function getModUrl(m, mode, level){
     var mid = safeModId(m);
     if (!mode || mode === "study") return getStudyUrl(m);
-    var base = (m && m.lesson && m.lesson.indexOf("test.html") !== 0) ? m.lesson : ("test.html#" + encodeURIComponent(mid));
+    var base = safeLocalUrl((m && m.lesson && String(m.lesson).indexOf("test.html") !== 0) ? m.lesson : ("test.html#" + encodeURIComponent(mid)), "test.html#" + encodeURIComponent(mid));
     base += (base.indexOf("?") === -1 ? "?" : "&") + "mode=" + encodeURIComponent(mode);
     if (level && level !== "all") base += "&level=" + encodeURIComponent(level);
     return base;
@@ -495,7 +508,8 @@
     if (!mods.length) { resumeTitle.textContent = "لا توجد وحدات متاحة"; resumeBtn.classList.add("hide"); return; }
     var lastId = safeModId({ id: getLastModId() });
     var targetMod = mods.find(function(m){ return safeModId(m) === lastId; }) || mods.find(function(m){ return getModStatus(m).key !== "passed"; }) || mods[0];
-    resumeTitle.textContent = targetMod.title || targetMod.id;
+    var idx = getTrackIndex(targetMod);
+    resumeTitle.textContent = (idx ? (idx + ". ") : "") + (targetMod.title || targetMod.id);
     resumeDesc.textContent = "ابدأ أو تابع قراءة شرح الوحدة والمشروع قبل الحل.";
     resumeBtn.href = getStudyUrl(targetMod); resumeBtn.classList.remove("hide");
     resumeBtn.onclick = function(){ rememberLastMod(targetMod.id); };
@@ -521,7 +535,8 @@
       }
     } else if (topWeak) {
       var m = topWeak.mod;
-      weaknessTitle.textContent = m.title || m.id;
+      var idx = getTrackIndex(m);
+      weaknessTitle.textContent = (idx ? (idx + ". ") : "") + (m.title || m.id);
       weaknessDesc.textContent = topWeak.score >= 0 ? "أفضل نتيجة: " + topWeak.score + "% · يُنصح بمراجعة الشرح أولاً." : "لم تكمل هذه الوحدة بعد · ابدأ بقراءة الشرح.";
       weaknessBtn.textContent = "مراجعة الشرح"; weaknessBtn.href = getStudyUrl(m);
       weaknessBtn.onclick = function(){ rememberLastMod(m.id); };
@@ -570,15 +585,15 @@
     }
     filtered.forEach(function(m){
       var mid = safeModId(m);
-      var st = getModStatus(m), tr = getModTrack(m);
+      var st = getModStatus(m), tr = getModTrack(m), tNum = getTrackIndex(m);
       var readOk = isModRead(m), labOk = isModLabDone(m), testOk = isModTestPassed(m);
 
       var card = document.createElement("div"); card.className = "card"; card.setAttribute("data-mod", mid);
-      var title = document.createElement("h3"); title.textContent = m.title || mid;
+      var title = document.createElement("h3"); title.textContent = (tNum ? (tNum + ". ") : "") + (m.title || mid);
       var desc = document.createElement("p"); desc.className = "sub"; desc.textContent = m.outcome || "الخطوة 1: ذاكر الشرح والمشروع ثم انتقل للتطبيق والأسئلة.";
       var meta = document.createElement("div"); meta.className = "mod-meta";
 
-      var trackBadge = document.createElement("span"); trackBadge.className = "badge"; trackBadge.textContent = TRACK_LABELS[tr] || tr; meta.appendChild(trackBadge);
+      var trackBadge = document.createElement("span"); trackBadge.className = "badge"; trackBadge.textContent = (TRACK_LABELS[tr] || tr) + (tNum ? (" #" + tNum) : ""); meta.appendChild(trackBadge);
       var badge = document.createElement("span"); badge.className = "badge" + (st.ok ? " ok" : (st.key === "progress" ? " warn" : "")); badge.textContent = st.label; meta.appendChild(badge);
       if (typeof st.best === "number") { var sb = document.createElement("span"); sb.className = "badge"; sb.textContent = "أفضل نتيجة: " + st.best + "%"; meta.appendChild(sb); }
       if (projectsMap && projectsMap[mid] && projectsMap[mid].completed) {
@@ -601,7 +616,7 @@
       var studyLink = document.createElement("a"); studyLink.className = "btn"; studyLink.href = getStudyUrl(m); studyLink.textContent = "1. المذاكرة والمشروع";
       studyLink.addEventListener("click", function(){ rememberLastMod(mid); });
       var quizLink = document.createElement("a"); quizLink.className = "btn alt";
-      quizLink.href = (m && m.lesson && m.lesson.indexOf("test.html") !== 0) ? m.lesson : ("test.html#" + encodeURIComponent(mid));
+      quizLink.href = safeLocalUrl((m && m.lesson && String(m.lesson).indexOf("test.html") !== 0) ? m.lesson : ("test.html#" + encodeURIComponent(mid)), "test.html#" + encodeURIComponent(mid));
       quizLink.textContent = "2. التطبيق والأسئلة"; quizLink.addEventListener("click", function(){ rememberLastMod(mid); });
       var testLink = document.createElement("a"); testLink.className = "btn alt";
       testLink.href = "test.html#" + encodeURIComponent(mid);
@@ -648,8 +663,14 @@
     });
     achievementsList.innerHTML = "";
     mods.forEach(function(m){
-      var st = getModStatus(m), c = document.createElement("div"); c.className = "card";
-      c.innerHTML = '<h4>' + (m.title || m.id) + '</h4><p class="sub">الحالة: ' + st.label + (typeof st.best === "number" ? ' · أفضل درجة: ' + st.best + '%' : '') + '</p>';
+      var st = getModStatus(m), tNum = getTrackIndex(m), tr = getModTrack(m);
+      var c = document.createElement("div"); c.className = "card";
+      var h4 = document.createElement("h4");
+      h4.textContent = (tNum ? (tNum + ". ") : "") + (m.title || m.id);
+      var p = document.createElement("p");
+      p.className = "sub";
+      p.textContent = (TRACK_LABELS[tr] || tr) + " · الحالة: " + st.label + (typeof st.best === "number" ? " · أفضل درجة: " + st.best + "%" : "");
+      c.appendChild(h4); c.appendChild(p);
       achievementsList.appendChild(c);
     });
   }
@@ -658,10 +679,11 @@
     if (!isManager) return;
     interviewModSelect.innerHTML = ""; interviewCards.innerHTML = "";
     mods.forEach(function(m){
-      var mid = safeModId(m);
-      var opt = document.createElement("option"); opt.value = mid; opt.textContent = m.title || mid; interviewModSelect.appendChild(opt);
+      var mid = safeModId(m), tNum = getTrackIndex(m), tr = getModTrack(m);
+      var label = (tNum ? (tNum + ". ") : "") + (m.title || mid) + " (" + (TRACK_LABELS[tr] || tr) + ")";
+      var opt = document.createElement("option"); opt.value = mid; opt.textContent = label; interviewModSelect.appendChild(opt);
       var c = document.createElement("div"); c.className = "card";
-      var title = document.createElement("h3"); title.textContent = m.title || mid;
+      var title = document.createElement("h3"); title.textContent = label;
       var desc = document.createElement("p"); desc.className = "sub"; desc.textContent = "مراجعة عملية وسريعة لمحور " + (m.title || mid) + ".";
       var btn = document.createElement("a"); btn.className = "btn";
       btn.href = getModUrl(m, "interview", interviewLevelSelect ? interviewLevelSelect.value : "all");
@@ -723,7 +745,7 @@
       checkBtn.onclick = function(){
         explainBox.classList.remove("hide");
         if (!selectedAns) { explainBox.innerHTML = "<strong>اختر إجابة أولاً</strong> ثم اضغط تحقق."; return; }
-        explainBox.innerHTML = "<div><strong>" + (selectedAns === correctAns ? "إجابة صحيحة ✓" : "الإجابة الصحيحة هي: " + correctAns) + "</strong></div>" + (explanation ? "<div class='sub' style='margin-top:6px'>" + explanation + "</div>" : "");
+        explainBox.innerHTML = "<div><strong>" + (selectedAns === correctAns ? "إجابة صحيحة ✓" : "الإجابة الصحيحة هي: " + esc(correctAns)) + "</strong></div>" + (explanation ? "<div class='sub' style='margin-top:6px'>" + esc(explanation) + "</div>" : "");
       };
       nextBtn.onclick = function(){ if (idx + 1 < sessionQs.length) { idx += 1; renderCurrent(); } else loadInteractiveBatch(); };
     }
@@ -755,7 +777,11 @@
       if (!count || document.getElementById("pending-req-banner")) return;
       var bar = document.createElement("div"); bar.id = "pending-req-banner"; bar.className = "card";
       bar.style.cssText = "margin:10px auto;max-width:960px;display:flex;justify-content:space-between;align-items:center;gap:10px";
-      bar.innerHTML = '<span>يوجد (' + count + ') طلب تسجيل جديد بانتظار موافقتك.</span><a class="btn" href="admin.html">مراجعة الطلبات</a>';
+      var span = document.createElement("span");
+      span.textContent = "يوجد (" + count + ") طلب تسجيل جديد بانتظار موافقتك.";
+      var a = document.createElement("a");
+      a.className = "btn"; a.href = "admin.html"; a.textContent = "مراجعة الطلبات";
+      bar.appendChild(span); bar.appendChild(a);
       (appRoot || document.body).insertBefore(bar, (appRoot || document.body).firstChild);
     }).catch(function(){});
   }
